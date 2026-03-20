@@ -1,0 +1,10 @@
+.gocache/
+*.test
+*.out
+coverage.out
+bin/
+dist/
+go.work.sum
+.DS_Store
+.idea/
+.vscode/

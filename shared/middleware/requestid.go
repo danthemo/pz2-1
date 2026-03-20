@@ -1,6 +1,3 @@
-// Request-ID позволяет отслеживать цепочку вызовов между сервисами
-// То есть клиент делает запрос в Tasks, оно вызывает Auth и всегда будет один и тот же ID
-
 package middleware
 
 import (
@@ -10,38 +7,37 @@ import (
 	"net/http"
 )
 
-// Тип для ключей контекста, чтобы избежать коллизий
 type contextKey string
 
-// RequestIDKey - ключ, по которому RequestID будет храниться в контексте
-const RequestIDKey contextKey = "requestID"
+const requestIDKey contextKey = "request_id"
 
-// RequestIDMiddleware - middleware для обработки X-Request-ID
-func RequestIDMiddleware(next http.Handler) http.Handler {
+func RequestID(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		// Пытаемся получить ID из заголовка
-		reqID := r.Header.Get("X-Request-ID")
-		if reqID == "" {
-			// Если нет, то генерируем случайный 16-байтовый
-			reqID = generateRequestID()
+		requestID := r.Header.Get("X-Request-ID")
+		if requestID == "" {
+			requestID = generateRequestID()
 		}
 
-		// Сохраняем ID в контекст
-		ctx := context.WithValue(r.Context(), RequestIDKey, reqID)
+		ctx := context.WithValue(r.Context(), requestIDKey, requestID)
+		w.Header().Set("X-Request-ID", requestID)
 
-		// Добавляем ID в заголовок ответа
-		w.Header().Set("X-Request-ID", reqID)
-
-		// Передаём управление следующему обработчику с обновлённым контекстом
 		next.ServeHTTP(w, r.WithContext(ctx))
 	})
 }
 
-// generateRequsetID создаёт криптостойкий случайный идентификатор
-func generateRequestID() string {
-	b := make([]byte, 16)
-	if _, err := rand.Read(b); err != nil {
-		return "unknown"
+func GetRequestID(ctx context.Context) string {
+	if requestID, ok := ctx.Value(requestIDKey).(string); ok {
+		return requestID
 	}
-	return hex.EncodeToString(b)
+
+	return ""
+}
+
+func generateRequestID() string {
+	buf := make([]byte, 16)
+	if _, err := rand.Read(buf); err != nil {
+		return "unknown-request-id"
+	}
+
+	return hex.EncodeToString(buf)
 }
