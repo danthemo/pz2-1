@@ -63,7 +63,7 @@ tech-ip-sem2/
 | PATCH | `/v1/tasks/{id}` | Обновление задачи |
 | DELETE | `/v1/tasks/{id}` | Удаление задачи |
 
-Подробные примеры запросов и ответов приведены в [docs/pz17_api.md](/Users/danzemeow/Documents/Studies/2%20семестр/ТИП/pz2-1/docs/pz17_api.md).
+Подробные примеры запросов и ответов приведены в [docs/pz17_api.md](docs/pz17_api.md).
 
 ---
 
