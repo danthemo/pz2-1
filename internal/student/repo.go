@@ -1,34 +1,30 @@
 package student
 
-import (
-	"errors"
-
-	"example.com/pz2-grpc/gen/studentpb"
-)
+import "errors"
 
 var ErrStudentNotFound = errors.New("student not found")
 
-type Repository struct {
-	data map[int64]*studentpb.Student
+type Repo struct {
+	data map[int64]Student
 }
 
-func NewRepository() *Repository {
-	return &Repository{
-		data: map[int64]*studentpb.Student{
+func NewRepo() *Repo {
+	return &Repo{
+		data: map[int64]Student{
 			1: {
-				Id:       1,
+				ID:       1,
 				FullName: "Ходыч Даниил Евгеньевич",
 				Group:    "ЭФМО-02-25",
 				Email:    "danthemo@mail.ru",
 			},
 			2: {
-				Id:       2,
+				ID:       2,
 				FullName: "Петрова Мария Сергеевна",
 				Group:    "ИВБО-02-25",
 				Email:    "petrova@example.com",
 			},
 			3: {
-				Id:       3,
+				ID:       3,
 				FullName: "Сидоров Алексей Андреевич",
 				Group:    "ИВБО-03-25",
 				Email:    "sidorov@example.com",
@@ -37,10 +33,10 @@ func NewRepository() *Repository {
 	}
 }
 
-func (r *Repository) GetByID(id int64) (*studentpb.Student, error) {
+func (r *Repo) GetByID(id int64) (Student, error) {
 	student, ok := r.data[id]
 	if !ok {
-		return nil, ErrStudentNotFound
+		return Student{}, ErrStudentNotFound
 	}
 
 	return student, nil

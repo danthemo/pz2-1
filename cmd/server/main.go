@@ -2,27 +2,35 @@ package main
 
 import (
 	"log"
-	"net"
+	"net/http"
 
-	"example.com/pz2-grpc/gen/studentpb"
-	"example.com/pz2-grpc/internal/student"
-	"google.golang.org/grpc"
+	"example.com/pz3-logging/internal/httpapi"
+	"example.com/pz3-logging/internal/student"
+	applogger "example.com/pz3-logging/pkg/logger"
+	"go.uber.org/zap"
 )
 
 func main() {
-	lis, err := net.Listen("tcp", ":50051")
+	logger, err := applogger.New()
 	if err != nil {
 		log.Fatal(err)
 	}
+	defer func() {
+		_ = logger.Sync()
+	}()
 
-	repo := student.NewRepository()
-	service := student.NewService(repo)
+	repo := student.NewRepo()
+	handler := httpapi.NewHandler(repo, logger)
 
-	server := grpc.NewServer()
-	studentpb.RegisterStudentServiceServer(server, service)
+	mux := http.NewServeMux()
+	mux.HandleFunc("/health", handler.Health)
+	mux.HandleFunc("/students/", handler.GetStudentByID)
 
-	log.Println("gRPC server started on :50051")
-	if err := server.Serve(lis); err != nil {
-		log.Fatal(err)
+	rootHandler := httpapi.LoggingMiddleware(logger, mux)
+
+	logger.Info("server is starting", zap.String("addr", ":8080"))
+
+	if err := http.ListenAndServe(":8080", rootHandler); err != nil {
+		logger.Fatal("server failed", zap.Error(err))
 	}
 }
