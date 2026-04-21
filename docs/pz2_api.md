@@ -79,9 +79,9 @@ resp, err := client.GetStudentByID(ctx, &studentpb.GetStudentRequest{
 ```text
 student {
   id: 1
-  full_name: "Иванов Иван Иванович"
-  group: "ИВБО-01-25"
-  email: "ivanov@example.com"
+  full_name: "Ходыч Даниил Евгеньевич"
+  group: "ЭФМО-02-25"
+  email: "danthemo@mail.ru"
 }
 ```
 
