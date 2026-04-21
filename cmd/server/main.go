@@ -4,33 +4,25 @@ import (
 	"log"
 	"net/http"
 
-	"example.com/pz3-logging/internal/httpapi"
-	"example.com/pz3-logging/internal/student"
-	applogger "example.com/pz3-logging/pkg/logger"
-	"go.uber.org/zap"
+	"example.com/pz4-monitoring/internal/httpapi"
+	"example.com/pz4-monitoring/internal/student"
+	"github.com/prometheus/client_golang/prometheus/promhttp"
 )
 
 func main() {
-	logger, err := applogger.New()
-	if err != nil {
-		log.Fatal(err)
-	}
-	defer func() {
-		_ = logger.Sync()
-	}()
-
 	repo := student.NewRepo()
-	handler := httpapi.NewHandler(repo, logger)
+	handler := httpapi.NewHandler(repo)
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("/health", handler.Health)
 	mux.HandleFunc("/students/", handler.GetStudentByID)
+	mux.Handle("/metrics", promhttp.Handler())
 
-	rootHandler := httpapi.LoggingMiddleware(logger, mux)
+	rootHandler := httpapi.MetricsMiddleware(mux)
 
-	logger.Info("server is starting", zap.String("addr", ":8080"))
+	log.Println("server started on :8080")
 
 	if err := http.ListenAndServe(":8080", rootHandler); err != nil {
-		logger.Fatal("server failed", zap.Error(err))
+		log.Fatal(err)
 	}
 }

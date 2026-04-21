@@ -2,23 +2,23 @@ package httpapi
 
 import "net/http"
 
-type LoggingResponseWriter struct {
+type StatusResponseWriter struct {
 	http.ResponseWriter
 	statusCode int
 }
 
-func NewLoggingResponseWriter(w http.ResponseWriter) *LoggingResponseWriter {
-	return &LoggingResponseWriter{
+func NewStatusResponseWriter(w http.ResponseWriter) *StatusResponseWriter {
+	return &StatusResponseWriter{
 		ResponseWriter: w,
 		statusCode:     http.StatusOK,
 	}
 }
 
-func (lrw *LoggingResponseWriter) WriteHeader(code int) {
-	lrw.statusCode = code
-	lrw.ResponseWriter.WriteHeader(code)
+func (srw *StatusResponseWriter) WriteHeader(code int) {
+	srw.statusCode = code
+	srw.ResponseWriter.WriteHeader(code)
 }
 
-func (lrw *LoggingResponseWriter) StatusCode() int {
-	return lrw.statusCode
+func (srw *StatusResponseWriter) StatusCode() int {
+	return srw.statusCode
 }
