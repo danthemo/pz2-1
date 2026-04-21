@@ -1,9 +1,11 @@
 .gocache/
+.gomodcache/
 *.test
 *.out
 coverage.out
 bin/
 dist/
+tools/
 go.work.sum
 .DS_Store
 .idea/
