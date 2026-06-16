@@ -13,7 +13,7 @@ func TestNewRepoAndSeed(t *testing.T) {
 		_ = os.Remove(dbPath)
 	}()
 
-	repo, err := NewRepo(dbPath)
+	repo, err := NewRepo(dbPath, "")
 	if err != nil {
 		t.Fatalf("Failed to initialize database: %v", err)
 	}

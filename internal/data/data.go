@@ -1,18 +1,24 @@
 package data
 
 import (
-	"crypto/rand"
+	"context"
+	cryptorand "crypto/rand"
 	"crypto/sha256"
 	"database/sql"
 	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"log"
+	mathrand "math/rand/v2"
 	"sync"
 	"time"
 
+	"github.com/redis/go-redis/v9"
 	_ "modernc.org/sqlite"
 )
+
+var ErrCommentNotFound = errors.New("comment not found")
 
 type User struct {
 	Username     string
@@ -20,10 +26,10 @@ type User struct {
 }
 
 type Comment struct {
-	ID        int64
-	Author    string
-	Content   string
-	CreatedAt time.Time
+	ID        int64     `json:"id"`
+	Author    string    `json:"author"`
+	Content   string    `json:"content"`
+	CreatedAt time.Time `json:"created_at"`
 }
 
 type Session struct {
@@ -34,12 +40,13 @@ type Session struct {
 
 type Repo struct {
 	db       *sql.DB
+	rdb      *redis.Client
 	sessions map[string]Session
 	mu       sync.RWMutex
 }
 
-// NewRepo opens the database, migrates the tables, seeds the default user, and initializes session state.
-func NewRepo(dbPath string) (*Repo, error) {
+// NewRepo opens the database and initializes Redis connection (gracefully degrading if Redis is offline).
+func NewRepo(dbPath, redisAddr string) (*Repo, error) {
 	db, err := sql.Open("sqlite", dbPath)
 	if err != nil {
 		return nil, fmt.Errorf("failed to open database: %w", err)
@@ -50,8 +57,29 @@ func NewRepo(dbPath string) (*Repo, error) {
 		return nil, fmt.Errorf("failed to ping database: %w", err)
 	}
 
+	var rdb *redis.Client
+	if redisAddr != "" {
+		rdb = redis.NewClient(&redis.Options{
+			Addr:         redisAddr,
+			DialTimeout:  2 * time.Second,
+			ReadTimeout:  2 * time.Second,
+			WriteTimeout: 2 * time.Second,
+		})
+
+		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+		defer cancel()
+
+		if err := rdb.Ping(ctx).Err(); err != nil {
+			log.Printf("Warning: Redis offline at %s (%v). Graceful degradation enabled (SQL fallback).", redisAddr, err)
+			rdb = nil
+		} else {
+			log.Printf("Connected to Redis successfully at %s", redisAddr)
+		}
+	}
+
 	repo := &Repo{
 		db:       db,
+		rdb:      rdb,
 		sessions: make(map[string]Session),
 	}
 
@@ -120,7 +148,7 @@ func (r *Repo) initSchema() error {
 		}{
 			{
 				Author:  "Преподаватель Адышкин С.С.",
-				Content: "Добро пожаловать на практическое занятие №7! Попробуйте войти под учётными данными student / student.",
+				Content: "Добро пожаловать на практическое занятие №9! Попробуйте войти под учётными данными student / student.",
 			},
 			{
 				Author:  "Анонимный Хакер",
@@ -202,7 +230,6 @@ func (r *Repo) GetComments() ([]Comment, error) {
 		if err := rows.Scan(&c.ID, &c.Author, &c.Content, &createdAtStr); err != nil {
 			return nil, err
 		}
-		// SQLite might store it as string, try to parse
 		c.CreatedAt, _ = time.Parse("2006-01-02 15:04:05", createdAtStr)
 		if c.CreatedAt.IsZero() {
 			c.CreatedAt, _ = time.Parse(time.RFC3339, createdAtStr)
@@ -210,6 +237,66 @@ func (r *Repo) GetComments() ([]Comment, error) {
 		comments = append(comments, c)
 	}
 	return comments, nil
+}
+
+// GetCommentByID retrieves a single comment by ID using the Cache-Aside strategy.
+func (r *Repo) GetCommentByID(id int64) (Comment, string, error) {
+	key := fmt.Sprintf("comment:%d", id)
+	var c Comment
+	var cacheStatus = "MISS"
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+	defer cancel()
+
+	// 1. Try to read from Redis (gracefully fallback if Redis is nil or errors)
+	if r.rdb != nil {
+		val, err := r.rdb.Get(ctx, key).Result()
+		if err == nil {
+			// Cache Hit!
+			if err := json.Unmarshal([]byte(val), &c); err == nil {
+				return c, "HIT", nil
+			}
+		} else if err != redis.Nil {
+			// Redis connection lost or errored -> Degrade to DB
+			log.Printf("[CACHE DEGRADATION] Redis error: %v. Falling back to DB.", err)
+			cacheStatus = "FALLBACK"
+		}
+	} else {
+		cacheStatus = "FALLBACK"
+	}
+
+	// 2. Fetch from SQLite Database
+	var createdAtStr string
+	err := r.db.QueryRow("SELECT id, author, content, created_at FROM comments WHERE id = ?", id).
+		Scan(&c.ID, &c.Author, &c.Content, &createdAtStr)
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return Comment{}, cacheStatus, ErrCommentNotFound
+		}
+		return Comment{}, cacheStatus, err
+	}
+	c.CreatedAt, _ = time.Parse("2006-01-02 15:04:05", createdAtStr)
+	if c.CreatedAt.IsZero() {
+		c.CreatedAt, _ = time.Parse(time.RFC3339, createdAtStr)
+	}
+
+	// 3. Populate Cache if it was a MISS (and Redis is available)
+	if cacheStatus == "MISS" && r.rdb != nil {
+		dataBytes, err := json.Marshal(c)
+		if err == nil {
+			// Set TTL + Jitter (60 seconds +/- 10 seconds)
+			jitter := mathrand.IntN(21) - 10
+			ttl := time.Duration(60+jitter) * time.Second
+
+			// Use background context for writing so we don't block client response
+			go func() {
+				writeCtx, writeCancel := context.WithTimeout(context.Background(), 2*time.Second)
+				defer writeCancel()
+				_ = r.rdb.Set(writeCtx, key, dataBytes, ttl).Err()
+			}()
+		}
+	}
+
+	return c, cacheStatus, nil
 }
 
 // AddComment inserts a new comment.
@@ -224,6 +311,30 @@ func (r *Repo) AddComment(author, content string) error {
 	return err
 }
 
+// DeleteComment removes a comment from SQLite and evicts it from the Redis cache (Cache Invalidation).
+func (r *Repo) DeleteComment(id int64) error {
+	// 1. Delete from SQLite
+	_, err := r.db.Exec("DELETE FROM comments WHERE id = ?", id)
+	if err != nil {
+		return fmt.Errorf("failed to delete from SQLite: %w", err)
+	}
+
+	// 2. Evict from Redis Cache
+	if r.rdb != nil {
+		key := fmt.Sprintf("comment:%d", id)
+		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+		defer cancel()
+
+		if err := r.rdb.Del(ctx, key).Err(); err != nil {
+			log.Printf("Warning: Failed to invalidate cache for key %s: %v", key, err)
+		} else {
+			log.Printf("Successfully invalidated cache for key %s", key)
+		}
+	}
+
+	return nil
+}
+
 func hashPassword(password string) string {
 	hash := sha256.Sum256([]byte(password))
 	return hex.EncodeToString(hash[:])
@@ -231,7 +342,7 @@ func hashPassword(password string) string {
 
 func generateRandomHex(length int) (string, error) {
 	bytes := make([]byte, length)
-	if _, err := rand.Read(bytes); err != nil {
+	if _, err := cryptorand.Read(bytes); err != nil {
 		return "", err
 	}
 	return hex.EncodeToString(bytes), nil

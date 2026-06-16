@@ -14,8 +14,8 @@ import (
 	"os"
 	"time"
 
-	"example.com/pz8-cicd/internal/data"
-	"example.com/pz8-cicd/internal/httpapi"
+	"example.com/pz9-cache/internal/data"
+	"example.com/pz9-cache/internal/httpapi"
 )
 
 func main() {
@@ -29,9 +29,13 @@ func main() {
 		log.Fatalf("Failed to ensure TLS certificates: %v", err)
 	}
 
-	// 2. Initialize SQLite Database Repo
-	log.Printf("Connecting to SQLite database: %s...", dbFile)
-	repo, err := data.NewRepo(dbFile)
+	// 2. Initialize SQLite Database Repo and Redis client
+	redisAddr := os.Getenv("REDIS_ADDR")
+	if redisAddr == "" {
+		redisAddr = "localhost:6379"
+	}
+	log.Printf("Connecting to SQLite database: %s and Redis: %s...", dbFile, redisAddr)
+	repo, err := data.NewRepo(dbFile, redisAddr)
 	if err != nil {
 		log.Fatalf("Failed to initialize repository: %v", err)
 	}
@@ -46,6 +50,8 @@ func main() {
 	mux.HandleFunc("/logout", handler.LogoutHandler)
 	mux.HandleFunc("/comments/safe", handler.AddCommentSafeHandler)
 	mux.HandleFunc("/comments/unsafe", handler.AddCommentUnsafeHandler)
+	mux.HandleFunc("/comments/get", handler.GetCommentHandler)
+	mux.HandleFunc("/comments/delete", handler.DeleteCommentHandler)
 	mux.HandleFunc("/health", handler.Health)
 
 	// 4. Wrap with Logger Middleware

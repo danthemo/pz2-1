@@ -2,11 +2,13 @@ package httpapi
 
 import (
 	"encoding/json"
+	"errors"
 	"html/template"
 	"log"
 	"net/http"
+	"strconv"
 
-	"example.com/pz8-cicd/internal/data"
+	"example.com/pz9-cache/internal/data"
 )
 
 type Handler struct {
@@ -240,4 +242,93 @@ func (h *Handler) Health(w http.ResponseWriter, r *http.Request) {
 	_ = json.NewEncoder(w).Encode(map[string]string{
 		"status": "ok",
 	})
+}
+
+// GetCommentHandler retrieves a single comment by ID showing cache status.
+func (h *Handler) GetCommentHandler(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+
+	idStr := r.URL.Query().Get("id")
+	if idStr == "" {
+		http.Error(w, "Parameter 'id' is required", http.StatusBadRequest)
+		return
+	}
+
+	id, err := strconv.ParseInt(idStr, 10, 64)
+	if err != nil {
+		http.Error(w, "Invalid comment ID format", http.StatusBadRequest)
+		return
+	}
+
+	c, cacheStatus, err := h.repo.GetCommentByID(id)
+	if err != nil {
+		if errors.Is(err, data.ErrCommentNotFound) {
+			http.Error(w, "Comment not found", http.StatusNotFound)
+			return
+		}
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	// Set X-Cache response header (HIT, MISS, or FALLBACK)
+	w.Header().Set("X-Cache", cacheStatus)
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	_ = json.NewEncoder(w).Encode(c)
+}
+
+// DeleteCommentHandler deletes a comment and evicts it from the cache.
+func (h *Handler) DeleteCommentHandler(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+
+	// 1. Authenticate Session
+	cookie, err := r.Cookie("session_token")
+	if err != nil {
+		http.Redirect(w, r, "/?error=Unauthorized", http.StatusSeeOther)
+		return
+	}
+
+	sess, ok := h.repo.GetSession(cookie.Value)
+	if !ok {
+		http.Redirect(w, r, "/?error=Session+expired", http.StatusSeeOther)
+		return
+	}
+
+	// 2. Validate CSRF Token
+	submittedCSRF := r.FormValue("csrf_token")
+	if submittedCSRF == "" || submittedCSRF != sess.CSRFToken {
+		log.Printf("[CSRF BLOCK on Delete] Expected: %s, Got: %s", sess.CSRFToken, submittedCSRF)
+		w.WriteHeader(http.StatusForbidden)
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		_, _ = w.Write([]byte(`
+			<html>
+			<body style="font-family: sans-serif; text-align: center; padding-top: 10%;">
+				<h1 style="color: red;">403 Forbidden - CSRF Attack Blocked!</h1>
+				<p>CSRF token verification failed on deletion. Action blocked.</p>
+				<a href="/">Go Back to Board</a>
+			</body>
+			</html>
+		`))
+		return
+	}
+
+	// 3. Delete Comment (and invalidate cache)
+	idStr := r.FormValue("id")
+	id, err := strconv.ParseInt(idStr, 10, 64)
+	if err != nil {
+		http.Redirect(w, r, "/?error=Invalid+ID+format", http.StatusSeeOther)
+		return
+	}
+
+	if err := h.repo.DeleteComment(id); err != nil {
+		http.Redirect(w, r, "/?error=Failed+to+delete+comment", http.StatusSeeOther)
+		return
+	}
+
+	http.Redirect(w, r, "/?success=Comment+deleted+and+cache+invalidated", http.StatusSeeOther)
 }

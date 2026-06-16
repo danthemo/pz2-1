@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ПЗ №8: GitHub Actions CI/CD</title>
+    <title>ПЗ №9: Распределенный кэш Redis</title>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <style>
         :root {
@@ -328,6 +328,24 @@
             color: var(--unsafe-color);
         }
 
+        .badge-hit {
+            background: rgba(16, 185, 129, 0.15);
+            color: #10b981;
+            border: 1px solid rgba(16, 185, 129, 0.3);
+        }
+
+        .badge-miss {
+            background: rgba(245, 158, 11, 0.15);
+            color: #f59e0b;
+            border: 1px solid rgba(245, 158, 11, 0.3);
+        }
+
+        .badge-fallback {
+            background: rgba(239, 68, 68, 0.15);
+            color: #ef4444;
+            border: 1px solid rgba(239, 68, 68, 0.3);
+        }
+
         @keyframes fadeIn {
             from { opacity: 0; transform: translateY(-5px); }
             to { opacity: 1; transform: translateY(0); }
@@ -337,8 +355,8 @@
 <body>
     <div class="container">
         <header>
-            <h1>Настройка CI/CD для Go (GitHub Actions)</h1>
-            <p>Практическое занятие №8 по Технологиям индустриального программирования</p>
+            <h1>Реализация распределённого кэша (Redis cluster)</h1>
+            <p>Практическое занятие №9 по Технологиям индустриального программирования</p>
             <div class="meta-info">
                 <div class="meta-item">Институт: <strong>ИПТИП</strong></div>
                 <div class="meta-item">Преподаватель: <strong>Адышкин С.С.</strong></div>
@@ -441,6 +459,37 @@
                     {{end}}
                 </div>
 
+                <!-- Cache Inspector Panel -->
+                <div class="panel">
+                    <div class="panel-title">
+                        🔍 Инспектор кэша (Redis cache-aside)
+                    </div>
+                    <p style="font-size: 0.8rem; color: var(--text-muted);">
+                        Позволяет проверить наличие и статус записи в кэше Redis по ID комментария.
+                    </p>
+                    <div class="form-group">
+                        <label for="inspector-id">ID Комментария</label>
+                        <div style="display: flex; gap: 0.5rem;">
+                            <input class="form-control" type="number" id="inspector-id" placeholder="Например: 1" style="flex: 1;">
+                            <button onclick="inspectCache()" class="btn">Запросить</button>
+                        </div>
+                    </div>
+                    
+                    <div id="inspector-result" style="display: none; padding: 1rem; border-radius: 0.5rem; background: rgba(0, 0, 0, 0.2); border: 1px solid var(--border-color); flex-direction: column; gap: 0.5rem;">
+                        <div style="display: flex; justify-content: space-between; align-items: center;">
+                            <span style="font-size: 0.85rem; font-weight: 500;">Статус кэша (X-Cache):</span>
+                            <span id="cache-badge" class="badge">UNKNOWN</span>
+                        </div>
+                        <div style="font-size: 0.8rem; color: var(--text-muted);">
+                            Ключ кэша: <code id="cache-key" style="color: #a78bfa; font-family: monospace;">comment:?</code>
+                        </div>
+                        <div style="border-top: 1px solid var(--border-color); padding-top: 0.5rem; margin-top: 0.25rem;">
+                            <div style="font-size: 0.8rem; font-weight: 500; margin-bottom: 0.25rem;">Данные комментария:</div>
+                            <div id="cache-data" style="font-size: 0.8rem; font-family: monospace; white-space: pre-wrap; background: rgba(0,0,0,0.3); padding: 0.5rem; border-radius: 0.25rem; word-break: break-all;"></div>
+                        </div>
+                    </div>
+                </div>
+
                 <!-- Attacker Playground (CSRF Simulator) -->
                 <div class="panel attacker-card">
                     <div class="panel-title attacker-title">
@@ -487,12 +536,22 @@
                             {{range .Comments}}
                             <div class="comment-card">
                                 <div class="comment-meta">
-                                    <span class="comment-author">{{.Author}}</span>
+                                    <span class="comment-author">{{.Author}} (ID: {{.ID}})</span>
                                     <span>{{.CreatedAt.Format "15:04:05 02.01.2006"}}</span>
                                 </div>
                                 <div class="comment-body">
                                     {{.Content}}
                                 </div>
+                                {{if $.Authenticated}}
+                                <div style="display: flex; justify-content: flex-end; margin-top: 0.5rem; border-top: 1px solid rgba(255, 255, 255, 0.05); padding-top: 0.5rem;">
+                                    <form action="/comments/delete" method="POST" style="margin: 0; width: 100%; display: flex; justify-content: space-between; align-items: center;">
+                                        <input type="hidden" name="csrf_token" value="{{$.CSRFToken}}">
+                                        <input type="hidden" name="id" value="{{.ID}}">
+                                        <span style="font-size: 0.75rem; color: var(--text-muted);">ID: {{.ID}}</span>
+                                        <button type="submit" class="btn btn-unsafe" style="padding: 0.25rem 0.5rem; font-size: 0.75rem; border-radius: 0.25rem;">Удалить</button>
+                                    </form>
+                                </div>
+                                {{end}}
                             </div>
                             {{else}}
                             <p style="font-size: 0.85rem; color: var(--text-muted); text-align: center; padding: 2rem 0;">Комментариев пока нет.</p>
@@ -514,12 +573,22 @@
                             {{range .Comments}}
                             <div class="comment-card">
                                 <div class="comment-meta">
-                                    <span class="comment-author">{{.Author}}</span>
+                                    <span class="comment-author">{{.Author}} (ID: {{.ID}})</span>
                                     <span>{{.CreatedAt.Format "15:04:05 02.01.2006"}}</span>
                                 </div>
                                 <div class="comment-body">
                                     {{.Content | raw}}
                                 </div>
+                                {{if $.Authenticated}}
+                                <div style="display: flex; justify-content: flex-end; margin-top: 0.5rem; border-top: 1px solid rgba(255, 255, 255, 0.05); padding-top: 0.5rem;">
+                                    <form action="/comments/delete" method="POST" style="margin: 0; width: 100%; display: flex; justify-content: space-between; align-items: center;">
+                                        <input type="hidden" name="csrf_token" value="{{$.CSRFToken}}">
+                                        <input type="hidden" name="id" value="{{.ID}}">
+                                        <span style="font-size: 0.75rem; color: var(--text-muted);">ID: {{.ID}}</span>
+                                        <button type="submit" class="btn btn-unsafe" style="padding: 0.25rem 0.5rem; font-size: 0.75rem; border-radius: 0.25rem;">Удалить</button>
+                                    </form>
+                                </div>
+                                {{end}}
                             </div>
                             {{else}}
                             <p style="font-size: 0.85rem; color: var(--text-muted); text-align: center; padding: 2rem 0;">Комментариев пока нет.</p>
@@ -577,6 +646,57 @@
                 csrfResultDiv.style.color = 'var(--unsafe-color)';
                 csrfResultDiv.innerText = 'Ошибка отправки: ' + err.message;
             });
+        }
+
+        // Cache Inspector logic
+        function inspectCache() {
+            const idInput = document.getElementById('inspector-id');
+            const resultDiv = document.getElementById('inspector-result');
+            const badgeSpan = document.getElementById('cache-badge');
+            const keyCode = document.getElementById('cache-key');
+            const dataDiv = document.getElementById('cache-data');
+
+            const id = idInput.value.trim();
+            if (!id) {
+                alert('Пожалуйста, введите корректный ID комментария.');
+                return;
+            }
+
+            resultDiv.style.display = 'flex';
+            badgeSpan.className = 'badge';
+            badgeSpan.innerText = 'Запрос...';
+            keyCode.innerText = `comment:${id}`;
+            dataDiv.innerText = '';
+
+            fetch(`/comments/get?id=${id}`)
+                .then(response => {
+                    const cacheHeader = response.headers.get('X-Cache') || 'UNKNOWN';
+                    badgeSpan.innerText = cacheHeader;
+                    
+                    if (cacheHeader === 'HIT') {
+                        badgeSpan.className = 'badge badge-hit';
+                    } else if (cacheHeader === 'MISS') {
+                        badgeSpan.className = 'badge badge-miss';
+                    } else if (cacheHeader === 'FALLBACK') {
+                        badgeSpan.className = 'badge badge-fallback';
+                    } else {
+                        badgeSpan.className = 'badge';
+                    }
+
+                    if (!response.ok) {
+                        if (response.status === 404) {
+                            throw new Error('Комментарий с таким ID не найден (404)');
+                        }
+                        throw new Error(`Ошибка сервера (код ${response.status})`);
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    dataDiv.innerText = JSON.stringify(data, null, 2);
+                })
+                .catch(err => {
+                    dataDiv.innerText = `Ошибка: ${err.message}`;
+                });
         }
     </script>
 </body>
