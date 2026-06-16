@@ -1,4 +1,4 @@
-module example.com/pz5-security
+module example.com/pz6-csrf-xss
 
 go 1.25.0
 

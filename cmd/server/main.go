@@ -14,14 +14,14 @@ import (
 	"os"
 	"time"
 
-	"example.com/pz5-security/internal/httpapi"
-	"example.com/pz5-security/internal/student"
+	"example.com/pz6-csrf-xss/internal/data"
+	"example.com/pz6-csrf-xss/internal/httpapi"
 )
 
 func main() {
 	certFile := "cert.pem"
 	keyFile := "key.pem"
-	dbFile := "students.db"
+	dbFile := "guestbook.db"
 
 	// 1. Ensure TLS certificates exist or auto-generate them
 	log.Println("Checking TLS certificates...")
@@ -31,7 +31,7 @@ func main() {
 
 	// 2. Initialize SQLite Database Repo
 	log.Printf("Connecting to SQLite database: %s...", dbFile)
-	repo, err := student.NewRepo(dbFile)
+	repo, err := data.NewRepo(dbFile)
 	if err != nil {
 		log.Fatalf("Failed to initialize repository: %v", err)
 	}
@@ -41,13 +41,12 @@ func main() {
 	handler := httpapi.NewHandler(repo)
 	mux := http.NewServeMux()
 
+	mux.HandleFunc("/", handler.IndexHandler)
+	mux.HandleFunc("/login", handler.LoginHandler)
+	mux.HandleFunc("/logout", handler.LogoutHandler)
+	mux.HandleFunc("/comments/safe", handler.AddCommentSafeHandler)
+	mux.HandleFunc("/comments/unsafe", handler.AddCommentUnsafeHandler)
 	mux.HandleFunc("/health", handler.Health)
-	mux.HandleFunc("/students", handler.ListAll)
-	mux.HandleFunc("/students/safe", handler.GetStudentByIDSafe)
-	mux.HandleFunc("/students/unsafe", handler.GetStudentByIDUnsafe)
-	mux.HandleFunc("/students/search/safe", handler.SearchByNameSafe)
-	mux.HandleFunc("/students/search/unsafe", handler.SearchByNameUnsafe)
-	mux.HandleFunc("/students/", handler.GetStudentByIDSafe)
 
 	// 4. Wrap with Logger Middleware
 	rootHandler := httpapi.LoggerMiddleware(mux)
@@ -89,7 +88,7 @@ func ensureCertificates(certPath, keyPath string) error {
 	template := x509.Certificate{
 		SerialNumber: serialNumber,
 		Subject: pkix.Name{
-			Organization: []string{"University Practice PZ5"},
+			Organization: []string{"University Practice PZ6"},
 			CommonName:   "localhost",
 		},
 		NotBefore:             notBefore,
