@@ -1,32 +1,26 @@
 package httpapi
 
 import (
+	"log"
 	"net/http"
-	"strconv"
 	"time"
-
-	"example.com/pz4-monitoring/internal/metrics"
 )
 
-func MetricsMiddleware(next http.Handler) http.Handler {
+// LoggerMiddleware logs basic details of each incoming HTTP request.
+func LoggerMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		start := time.Now()
 		srw := NewStatusResponseWriter(w)
 
 		next.ServeHTTP(srw, r)
 
-		duration := time.Since(start).Seconds()
-		path := r.URL.Path
-
-		metrics.HTTPRequestsTotal.WithLabelValues(r.Method, path).Inc()
-		metrics.HTTPRequestDuration.WithLabelValues(r.Method, path).Observe(duration)
-
-		if srw.StatusCode() >= http.StatusBadRequest {
-			metrics.HTTPErrorsTotal.WithLabelValues(
-				r.Method,
-				path,
-				strconv.Itoa(srw.StatusCode()),
-			).Inc()
-		}
+		duration := time.Since(start)
+		log.Printf("[HTTP] %s - %s %s - Status: %d - Duration: %v",
+			r.RemoteAddr,
+			r.Method,
+			r.URL.String(),
+			srw.StatusCode(),
+			duration,
+		)
 	})
 }
