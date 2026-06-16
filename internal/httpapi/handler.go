@@ -6,7 +6,7 @@ import (
 	"log"
 	"net/http"
 
-	"example.com/pz6-csrf-xss/internal/data"
+	"example.com/pz7-docker/internal/data"
 )
 
 type Handler struct {

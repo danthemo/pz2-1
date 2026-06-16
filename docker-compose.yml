@@ -1,0 +1,23 @@
+services:
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: pz7-web-app
+    ports:
+      - "8443:8443"
+    volumes:
+      - pz7-data:/app
+    environment:
+      - ENV=production
+    restart: unless-stopped
+
+  redis:
+    image: redis:7.2-alpine
+    container_name: pz7-redis
+    ports:
+      - "6379:6379"
+    restart: unless-stopped
+
+volumes:
+  pz7-data:

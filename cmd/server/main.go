@@ -14,8 +14,8 @@ import (
 	"os"
 	"time"
 
-	"example.com/pz6-csrf-xss/internal/data"
-	"example.com/pz6-csrf-xss/internal/httpapi"
+	"example.com/pz7-docker/internal/data"
+	"example.com/pz7-docker/internal/httpapi"
 )
 
 func main() {

@@ -1,4 +1,4 @@
-module example.com/pz6-csrf-xss
+module example.com/pz7-docker
 
 go 1.25.0
 
