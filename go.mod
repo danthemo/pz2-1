@@ -1,4 +1,4 @@
-module example.com/pz7-docker
+module example.com/pz8-cicd
 
 go 1.25.0
 

@@ -6,7 +6,7 @@ import (
 	"log"
 	"net/http"
 
-	"example.com/pz7-docker/internal/data"
+	"example.com/pz8-cicd/internal/data"
 )
 
 type Handler struct {

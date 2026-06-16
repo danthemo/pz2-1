@@ -14,8 +14,8 @@ import (
 	"os"
 	"time"
 
-	"example.com/pz7-docker/internal/data"
-	"example.com/pz7-docker/internal/httpapi"
+	"example.com/pz8-cicd/internal/data"
+	"example.com/pz8-cicd/internal/httpapi"
 )
 
 func main() {
