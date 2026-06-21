@@ -1,0 +1,28 @@
+type Task {
+  id: ID!
+  title: String!
+  description: String
+  status: String!
+  createdAt: String!
+}
+
+input NewTask {
+  title: String!
+  description: String
+}
+
+input UpdateTask {
+  id: ID!
+  status: String!
+}
+
+type Query {
+  tasks: [Task!]!
+  task(id: ID!): Task
+}
+
+type Mutation {
+  createTask(input: NewTask!): Task!
+  updateTask(input: UpdateTask!): Task!
+  deleteTask(id: ID!): Boolean!
+}

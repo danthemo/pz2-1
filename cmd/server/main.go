@@ -14,8 +14,12 @@ import (
 	"os"
 	"time"
 
+	"example.com/pz9-cache/graph"
 	"example.com/pz9-cache/internal/data"
 	"example.com/pz9-cache/internal/httpapi"
+
+	"github.com/99designs/gqlgen/graphql/handler"
+	"github.com/99designs/gqlgen/graphql/playground"
 )
 
 func main() {
@@ -29,34 +33,24 @@ func main() {
 		log.Fatalf("Failed to ensure TLS certificates: %v", err)
 	}
 
-	// 2. Initialize SQLite Database Repo and Redis client
-	redisAddr := os.Getenv("REDIS_ADDR")
-	if redisAddr == "" {
-		redisAddr = "localhost:6379"
-	}
+	// 2. Initialize SQLite Database Repo
 	instanceID := os.Getenv("INSTANCE_ID")
 	if instanceID == "" {
 		instanceID = "local-instance"
 	}
-	log.Printf("Starting instance %s. Connecting to SQLite database: %s and Redis: %s...", instanceID, dbFile, redisAddr)
-	repo, err := data.NewRepo(dbFile, redisAddr)
+	log.Printf("Starting instance %s. Connecting to SQLite database: %s...", instanceID, dbFile)
+	repo, err := data.NewRepo(dbFile)
 	if err != nil {
 		log.Fatalf("Failed to initialize repository: %v", err)
 	}
 	defer repo.Close()
 
 	// 3. Set up routes
-	handler := httpapi.NewHandler(repo, instanceID)
+	srv := handler.NewDefaultServer(graph.NewExecutableSchema(graph.Config{Resolvers: &graph.Resolver{Repo: repo}}))
 	mux := http.NewServeMux()
 
-	mux.HandleFunc("/", handler.IndexHandler)
-	mux.HandleFunc("/login", handler.LoginHandler)
-	mux.HandleFunc("/logout", handler.LogoutHandler)
-	mux.HandleFunc("/comments/safe", handler.AddCommentSafeHandler)
-	mux.HandleFunc("/comments/unsafe", handler.AddCommentUnsafeHandler)
-	mux.HandleFunc("/comments/get", handler.GetCommentHandler)
-	mux.HandleFunc("/comments/delete", handler.DeleteCommentHandler)
-	mux.HandleFunc("/health", handler.Health)
+	mux.Handle("/", playground.Handler("GraphQL playground", "/query"))
+	mux.Handle("/query", srv)
 
 	// 4. Wrap with Logger Middleware
 	rootHandler := httpapi.LoggerMiddleware(mux, instanceID)
