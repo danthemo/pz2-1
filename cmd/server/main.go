@@ -53,20 +53,61 @@ func main() {
 	defer conn.Close()
 	defer ch.Close()
 
-	// 4. Declare Queue
+	// 4. Configure Dead Letter Exchange (DLX) & Dead Letter Queue (DLQ)
+	err = ch.ExchangeDeclare(
+		"tasks_dlx", // name
+		"direct",    // type
+		true,        // durable
+		false,       // auto-deleted
+		false,       // internal
+		false,       // no-wait
+		nil,         // arguments
+	)
+	if err != nil {
+		log.Fatalf("Failed to declare DLX: %v", err)
+	}
+
+	_, err = ch.QueueDeclare(
+		"tasks_dlq", // name
+		true,        // durable
+		false,       // delete when unused
+		false,       // exclusive
+		false,       // no-wait
+		nil,         // arguments
+	)
+	if err != nil {
+		log.Fatalf("Failed to declare DLQ: %v", err)
+	}
+
+	err = ch.QueueBind(
+		"tasks_dlq", // queue name
+		"tasks_dlq", // routing key
+		"tasks_dlx", // exchange
+		false,
+		nil,
+	)
+	if err != nil {
+		log.Fatalf("Failed to bind DLQ to DLX: %v", err)
+	}
+
+	// Declare main queue with DLX arguments
 	queueName := "tasks"
+	args := amqp.Table{
+		"x-dead-letter-exchange":    "tasks_dlx",
+		"x-dead-letter-routing-key": "tasks_dlq",
+	}
 	_, err = ch.QueueDeclare(
 		queueName, // name
 		true,      // durable
 		false,     // delete when unused
 		false,     // exclusive
 		false,     // no-wait
-		nil,       // arguments
+		args,      // arguments linking to DLX
 	)
 	if err != nil {
 		log.Fatalf("Failed to declare a queue: %v", err)
 	}
-	log.Printf("Queue %q successfully declared.", queueName)
+	log.Printf("Queues %q and %q successfully initialized.", queueName, "tasks_dlq")
 
 	// 5. Set up HTTP handlers
 	mux := http.NewServeMux()
@@ -133,6 +174,9 @@ func main() {
 					amqp.Publishing{
 						ContentType:  "application/json",
 						DeliveryMode: amqp.Persistent, // make message persistent
+						Headers: amqp.Table{
+							"x-retry-count": int32(0),
+						},
 						Body:         taskBytes,
 					},
 				)

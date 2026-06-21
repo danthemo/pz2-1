@@ -2,9 +2,9 @@ name: Go CI/CD Pipeline
 
 on:
   push:
-    branches: [ "main", "pz13" ]
+    branches: [ "main", "pz14" ]
   pull_request:
-    branches: [ "main", "pz13" ]
+    branches: [ "main", "pz14" ]
 
 permissions:
   contents: read
@@ -64,7 +64,7 @@ jobs:
           file: ./Dockerfile
           push: true
           tags: |
-            ghcr.io/${{ github.repository_owner }}/pz13-rabbitmq:latest
-            ghcr.io/${{ github.repository_owner }}/pz13-rabbitmq:${{ github.sha }}
+            ghcr.io/${{ github.repository_owner }}/pz14-taskqueue:latest
+            ghcr.io/${{ github.repository_owner }}/pz14-taskqueue:${{ github.sha }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
