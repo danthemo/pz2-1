@@ -12,11 +12,12 @@ import (
 )
 
 type Handler struct {
-	repo *data.Repo
+	repo       *data.Repo
+	instanceID string
 }
 
-func NewHandler(repo *data.Repo) *Handler {
-	return &Handler{repo: repo}
+func NewHandler(repo *data.Repo, instanceID string) *Handler {
+	return &Handler{repo: repo, instanceID: instanceID}
 }
 
 type TemplateData struct {
@@ -26,6 +27,7 @@ type TemplateData struct {
 	Comments      []data.Comment
 	Error         string
 	Success       string
+	InstanceID    string
 }
 
 // IndexHandler renders the main guestbook page.
@@ -85,6 +87,7 @@ func (h *Handler) IndexHandler(w http.ResponseWriter, r *http.Request) {
 		Comments:      comments,
 		Error:         r.URL.Query().Get("error"),
 		Success:       r.URL.Query().Get("success"),
+		InstanceID:    h.instanceID,
 	}
 
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
@@ -240,7 +243,8 @@ func (h *Handler) Health(w http.ResponseWriter, r *http.Request) {
 
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
 	_ = json.NewEncoder(w).Encode(map[string]string{
-		"status": "ok",
+		"status":      "ok",
+		"instance_id": h.instanceID,
 	})
 }
 

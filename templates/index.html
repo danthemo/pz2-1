@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ПЗ №9: Распределенный кэш Redis</title>
+    <title>ПЗ №10: Горизонтальное масштабирование</title>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <style>
         :root {
@@ -355,13 +355,18 @@
 <body>
     <div class="container">
         <header>
-            <h1>Реализация распределённого кэша (Redis cluster)</h1>
-            <p>Практическое занятие №9 по Технологиям индустриального программирования</p>
+            <h1>Горизонтальное масштабирование: Load Balancer (NGINX)</h1>
+            <p>Практическое занятие №10 по Технологиям индустриального программирования</p>
             <div class="meta-info">
                 <div class="meta-item">Институт: <strong>ИПТИП</strong></div>
                 <div class="meta-item">Преподаватель: <strong>Адышкин С.С.</strong></div>
                 <div class="meta-item">Семестр: <strong>2 семестр, 2025-2026 гг.</strong></div>
                 <div class="meta-item">Студент: <strong>Ходыч Д.Е. (ЭФМО-02-25)</strong></div>
+            </div>
+            <div class="meta-info" style="margin-top: 0.75rem;">
+                <div class="meta-item" style="background: rgba(99, 102, 241, 0.15); border-color: rgba(99, 102, 241, 0.3);">
+                    Обработано сервером: <strong style="color: #a78bfa; text-shadow: 0 0 8px rgba(167, 139, 250, 0.3);">{{.InstanceID}}</strong>
+                </div>
             </div>
         </header>
 

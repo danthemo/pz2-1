@@ -33,9 +33,9 @@ type Comment struct {
 }
 
 type Session struct {
-	Username  string
-	CSRFToken string
-	CreatedAt time.Time
+	Username  string    `json:"username"`
+	CSRFToken string    `json:"csrf_token"`
+	CreatedAt time.Time `json:"created_at"`
 }
 
 type Repo struct {
@@ -189,12 +189,29 @@ func (r *Repo) CreateSession(username string) (string, string, error) {
 		return "", "", err
 	}
 
-	r.mu.Lock()
-	r.sessions[sessionToken] = Session{
+	sess := Session{
 		Username:  username,
 		CSRFToken: csrfToken,
 		CreatedAt: time.Now(),
 	}
+
+	// 1. Try to save session in Redis
+	if r.rdb != nil {
+		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+		defer cancel()
+		key := "session:" + sessionToken
+		dataBytes, err := json.Marshal(sess)
+		if err == nil {
+			err = r.rdb.Set(ctx, key, dataBytes, 1*time.Hour).Err()
+			if err != nil {
+				log.Printf("Warning: Failed to save session in Redis: %v. Storing in local map.", err)
+			}
+		}
+	}
+
+	// 2. Always store in local memory as fallback/backup
+	r.mu.Lock()
+	r.sessions[sessionToken] = sess
 	r.mu.Unlock()
 
 	return sessionToken, csrfToken, nil
@@ -202,6 +219,23 @@ func (r *Repo) CreateSession(username string) (string, string, error) {
 
 // GetSession retrieves session details by token.
 func (r *Repo) GetSession(sessionToken string) (Session, bool) {
+	// 1. Try to read from Redis
+	if r.rdb != nil {
+		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+		defer cancel()
+		key := "session:" + sessionToken
+		val, err := r.rdb.Get(ctx, key).Result()
+		if err == nil {
+			var sess Session
+			if err := json.Unmarshal([]byte(val), &sess); err == nil {
+				return sess, true
+			}
+		} else if err != redis.Nil {
+			log.Printf("[SESSION DEGRADATION] Redis error: %v. Falling back to local store.", err)
+		}
+	}
+
+	// 2. Fall back to local memory store
 	r.mu.RLock()
 	sess, ok := r.sessions[sessionToken]
 	r.mu.RUnlock()
@@ -210,6 +244,15 @@ func (r *Repo) GetSession(sessionToken string) (Session, bool) {
 
 // DeleteSession destroys a session.
 func (r *Repo) DeleteSession(sessionToken string) {
+	// 1. Remove from Redis
+	if r.rdb != nil {
+		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+		defer cancel()
+		key := "session:" + sessionToken
+		_ = r.rdb.Del(ctx, key).Err()
+	}
+
+	// 2. Remove from local memory store
 	r.mu.Lock()
 	delete(r.sessions, sessionToken)
 	r.mu.Unlock()

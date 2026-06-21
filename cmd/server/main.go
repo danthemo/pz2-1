@@ -34,7 +34,11 @@ func main() {
 	if redisAddr == "" {
 		redisAddr = "localhost:6379"
 	}
-	log.Printf("Connecting to SQLite database: %s and Redis: %s...", dbFile, redisAddr)
+	instanceID := os.Getenv("INSTANCE_ID")
+	if instanceID == "" {
+		instanceID = "local-instance"
+	}
+	log.Printf("Starting instance %s. Connecting to SQLite database: %s and Redis: %s...", instanceID, dbFile, redisAddr)
 	repo, err := data.NewRepo(dbFile, redisAddr)
 	if err != nil {
 		log.Fatalf("Failed to initialize repository: %v", err)
@@ -42,7 +46,7 @@ func main() {
 	defer repo.Close()
 
 	// 3. Set up routes
-	handler := httpapi.NewHandler(repo)
+	handler := httpapi.NewHandler(repo, instanceID)
 	mux := http.NewServeMux()
 
 	mux.HandleFunc("/", handler.IndexHandler)
@@ -55,7 +59,7 @@ func main() {
 	mux.HandleFunc("/health", handler.Health)
 
 	// 4. Wrap with Logger Middleware
-	rootHandler := httpapi.LoggerMiddleware(mux)
+	rootHandler := httpapi.LoggerMiddleware(mux, instanceID)
 
 	// 5. Start HTTPS Server
 	addr := ":8443"
