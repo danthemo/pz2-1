@@ -3,24 +3,19 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ПЗ №12: Сравнение REST и GraphQL</title>
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
+    <title>Панель управления задачами (RabbitMQ Integration)</title>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <style>
         :root {
             --bg-color: #0b0f19;
-            --panel-bg: rgba(22, 30, 49, 0.7);
+            --card-bg: rgba(22, 28, 45, 0.7);
             --border-color: rgba(255, 255, 255, 0.08);
-            --text-color: #e2e8f0;
-            --text-muted: #94a3b8;
-            --primary: #6366f1;
-            --primary-hover: #4f46e5;
-            --rest-color: #10b981;
-            --rest-bg: rgba(16, 185, 129, 0.15);
-            --graphql-color: #ec4899;
-            --graphql-bg: rgba(236, 72, 153, 0.15);
-            --badge-completed: #10b981;
-            --badge-in_progress: #f59e0b;
-            --badge-pending: #6366f1;
+            --primary: #4f46e5;
+            --primary-glow: rgba(79, 70, 229, 0.4);
+            --text-main: #f3f4f6;
+            --text-muted: #9ca3af;
+            --success: #10b981;
+            --pending: #f59e0b;
         }
 
         * {
@@ -30,794 +25,326 @@
         }
 
         body {
-            font-family: 'Outfit', sans-serif;
+            font-family: 'Plus Jakarta Sans', sans-serif;
             background-color: var(--bg-color);
-            color: var(--text-color);
-            line-height: 1.5;
-            padding: 2rem 1rem;
+            color: var(--text-main);
             min-height: 100vh;
-            background-image: radial-gradient(circle at 10% 20%, rgba(99, 102, 241, 0.15) 0%, transparent 40%),
-                              radial-gradient(circle at 90% 80%, rgba(236, 72, 153, 0.12) 0%, transparent 40%);
-        }
-
-        .container {
-            max-width: 1280px;
-            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 2rem 1rem;
+            overflow-x: hidden;
+            background-image: 
+                radial-gradient(circle at 10% 20%, rgba(79, 70, 229, 0.15) 0%, transparent 40%),
+                radial-gradient(circle at 90% 80%, rgba(16, 185, 129, 0.08) 0%, transparent 40%);
         }
 
         header {
             text-align: center;
-            margin-bottom: 2.5rem;
-            padding-bottom: 1.5rem;
-            border-bottom: 1px solid var(--border-color);
+            margin-bottom: 3rem;
+            max-width: 600px;
         }
 
-        header h1 {
-            font-size: 2.5rem;
+        h1 {
+            font-size: 2.2rem;
             font-weight: 700;
-            margin-bottom: 0.5rem;
-            background: linear-gradient(135deg, #a78bfa 0%, #6366f1 50%, #ec4899 100%);
+            background: linear-gradient(135deg, #fff 0%, #a5b4fc 100%);
             -webkit-background-clip: text;
             -webkit-text-fill-color: transparent;
+            margin-bottom: 0.5rem;
         }
 
-        header p {
+        p.subtitle {
             color: var(--text-muted);
-            font-size: 1.1rem;
-            max-width: 700px;
-            margin: 0 auto;
+            font-size: 1rem;
         }
 
-        .meta-info {
-            display: flex;
-            flex-wrap: wrap;
-            justify-content: center;
-            gap: 1.5rem;
-            margin-top: 1.25rem;
-            font-size: 0.875rem;
-            color: var(--text-muted);
-        }
-
-        .meta-item {
-            background: rgba(255, 255, 255, 0.03);
-            padding: 0.25rem 0.75rem;
-            border-radius: 9999px;
-            border: 1px solid var(--border-color);
-        }
-
-        .meta-item strong {
-            color: var(--text-color);
-        }
-
-        .grid-layout {
+        main {
+            width: 100%;
+            max-width: 1000px;
             display: grid;
-            grid-template-columns: 1fr;
+            grid-template-columns: 1fr 1.5fr;
             gap: 2rem;
-            margin-bottom: 2rem;
         }
 
-        @media (min-width: 1024px) {
-            .grid-layout {
-                grid-template-columns: 1fr 1fr;
+        @media (max-width: 768px) {
+            main {
+                grid-template-columns: 1fr;
             }
         }
 
-        .panel {
-            background: var(--panel-bg);
-            border-radius: 1rem;
+        .card {
+            background: var(--card-bg);
             border: 1px solid var(--border-color);
+            border-radius: 16px;
             padding: 1.75rem;
             backdrop-filter: blur(12px);
-            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
-            display: flex;
-            flex-direction: column;
-            gap: 1.5rem;
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
         }
 
-        .panel-title {
-            font-size: 1.4rem;
+        h2 {
+            font-size: 1.25rem;
             font-weight: 600;
-            border-bottom: 1px solid var(--border-color);
-            padding-bottom: 0.75rem;
-            margin-bottom: 0.25rem;
+            margin-bottom: 1.5rem;
             display: flex;
             align-items: center;
-            justify-content: space-between;
-        }
-
-        .badge-api {
-            font-size: 0.75rem;
-            font-weight: 700;
-            padding: 0.25rem 0.75rem;
-            border-radius: 9999px;
-            letter-spacing: 0.05em;
-            text-transform: uppercase;
-        }
-
-        .badge-api.rest {
-            background: var(--rest-bg);
-            color: var(--rest-color);
-            border: 1px solid rgba(16, 185, 129, 0.3);
-        }
-
-        .badge-api.graphql {
-            background: var(--graphql-bg);
-            color: var(--graphql-color);
-            border: 1px solid rgba(236, 72, 153, 0.3);
-        }
-
-        .form-group {
-            display: flex;
-            flex-direction: column;
             gap: 0.5rem;
-            margin-bottom: 1rem;
+            color: #fff;
         }
 
-        .form-row {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 1rem;
+        /* Form styling */
+        .form-group {
+            margin-bottom: 1.25rem;
         }
 
-        .form-group label {
+        label {
+            display: block;
             font-size: 0.875rem;
             font-weight: 500;
             color: var(--text-muted);
+            margin-bottom: 0.5rem;
         }
 
-        .form-control {
-            background: rgba(0, 0, 0, 0.2);
+        input[type="text"], textarea {
+            width: 100%;
+            background: rgba(15, 23, 42, 0.6);
             border: 1px solid var(--border-color);
-            border-radius: 0.375rem;
-            padding: 0.625rem 0.75rem;
-            color: var(--text-color);
+            border-radius: 8px;
+            padding: 0.75rem;
+            color: var(--text-main);
             font-family: inherit;
-            font-size: 0.9rem;
+            font-size: 0.95rem;
+            transition: all 0.2s ease;
+        }
+
+        input[type="text"]:focus, textarea:focus {
             outline: none;
-            transition: border-color 0.2s;
-        }
-
-        .form-control:focus {
             border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.25);
         }
 
-        textarea.form-control {
-            font-family: 'Fira Code', monospace;
-            font-size: 0.85rem;
-        }
-
-        .btn {
-            color: white;
+        button {
+            width: 100%;
+            background: var(--primary);
+            color: #fff;
             border: none;
-            border-radius: 0.375rem;
-            padding: 0.625rem 1rem;
+            border-radius: 8px;
+            padding: 0.8rem;
+            font-size: 0.95rem;
             font-weight: 600;
-            font-size: 0.9rem;
             cursor: pointer;
-            transition: background-color 0.2s, transform 0.1s;
-            display: inline-flex;
-            justify-content: center;
-            align-items: center;
-            gap: 0.5rem;
+            transition: all 0.2s ease;
+            box-shadow: 0 4px 12px var(--primary-glow);
         }
 
-        .btn:active {
-            transform: scale(0.98);
+        button:hover {
+            background: #4338ca;
+            transform: translateY(-1px);
         }
 
-        .btn-rest {
-            background: var(--rest-color);
+        button:active {
+            transform: translateY(0);
         }
 
-        .btn-rest:hover {
-            background: #059669;
+        /* Task List */
+        .tasks-container {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            max-height: 500px;
+            overflow-y: auto;
+            padding-right: 0.5rem;
         }
 
-        .btn-graphql {
-            background: var(--graphql-color);
+        .tasks-container::-webkit-scrollbar {
+            width: 6px;
         }
 
-        .btn-graphql:hover {
-            background: #db2777;
-        }
-
-        .btn-secondary {
-            background: rgba(255, 255, 255, 0.05);
-            border: 1px solid var(--border-color);
-            color: var(--text-color);
-        }
-
-        .btn-secondary:hover {
+        .tasks-container::-webkit-scrollbar-thumb {
             background: rgba(255, 255, 255, 0.1);
+            border-radius: 3px;
         }
 
-        /* Console styling */
-        .console-container {
-            display: flex;
-            flex-direction: column;
-            gap: 0.5rem;
-        }
-
-        .console-header {
+        .task-item {
+            background: rgba(30, 41, 59, 0.4);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: 12px;
+            padding: 1.25rem;
             display: flex;
             justify-content: space-between;
-            align-items: center;
-            font-size: 0.8rem;
-            color: var(--text-muted);
+            align-items: flex-start;
+            transition: all 0.2s ease;
         }
 
-        .console-output {
-            background: #05070c;
-            border: 1px solid var(--border-color);
-            border-radius: 0.5rem;
-            padding: 1rem;
-            font-family: 'Fira Code', monospace;
-            font-size: 0.85rem;
-            max-height: 250px;
-            overflow-y: auto;
-            white-space: pre-wrap;
-            word-break: break-all;
-        }
-
-        .stats-badge {
-            background: rgba(255, 255, 255, 0.05);
-            border: 1px solid var(--border-color);
-            padding: 0.2rem 0.5rem;
-            border-radius: 0.25rem;
-            font-family: 'Fira Code', monospace;
-            color: #a78bfa;
-        }
-
-        /* Task Cards */
-        .task-list {
-            display: flex;
-            flex-direction: column;
-            gap: 0.75rem;
-            max-height: 250px;
-            overflow-y: auto;
-            border: 1px solid var(--border-color);
-            border-radius: 0.5rem;
-            padding: 0.75rem;
-            background: rgba(0, 0, 0, 0.2);
-        }
-
-        .task-card {
-            background: rgba(255, 255, 255, 0.02);
-            border: 1px solid var(--border-color);
-            border-radius: 0.375rem;
-            padding: 0.75rem;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
+        .task-item:hover {
+            border-color: rgba(255, 255, 255, 0.1);
+            transform: scale(1.01);
+            background: rgba(30, 41, 59, 0.5);
         }
 
         .task-info {
-            display: flex;
-            flex-direction: column;
-            gap: 0.25rem;
+            flex: 1;
+            padding-right: 1rem;
         }
 
         .task-title {
+            font-size: 1.05rem;
             font-weight: 600;
-            font-size: 0.95rem;
+            margin-bottom: 0.25rem;
+            color: #fff;
         }
 
         .task-desc {
-            font-size: 0.8rem;
+            font-size: 0.875rem;
             color: var(--text-muted);
+            margin-bottom: 0.5rem;
+            line-height: 1.4;
         }
 
-        .task-meta {
-            display: flex;
-            align-items: center;
-            gap: 0.5rem;
+        .task-time {
             font-size: 0.75rem;
+            color: rgba(255, 255, 255, 0.3);
         }
 
-        .badge-status {
-            font-size: 0.7rem;
+        .status-badge {
+            font-size: 0.75rem;
             font-weight: 600;
-            padding: 0.15rem 0.5rem;
-            border-radius: 0.25rem;
+            padding: 0.25rem 0.6rem;
+            border-radius: 9999px;
             text-transform: uppercase;
         }
 
-        .badge-status.completed {
-            background: rgba(16, 185, 129, 0.15);
-            color: var(--badge-completed);
-            border: 1px solid rgba(16, 185, 129, 0.3);
-        }
-
-        .badge-status.in_progress {
+        .status-pending {
             background: rgba(245, 158, 11, 0.15);
-            color: var(--badge-in_progress);
+            color: var(--pending);
             border: 1px solid rgba(245, 158, 11, 0.3);
         }
 
-        .badge-status.pending {
-            background: rgba(99, 102, 241, 0.15);
-            color: var(--badge-pending);
-            border: 1px solid rgba(99, 102, 241, 0.3);
+        .status-completed {
+            background: rgba(16, 185, 129, 0.15);
+            color: var(--success);
+            border: 1px solid rgba(16, 185, 129, 0.3);
         }
 
-        /* Comparison Dashboard */
-        .dashboard {
-            background: var(--panel-bg);
-            border-radius: 1rem;
-            border: 1px solid var(--border-color);
-            padding: 2rem;
-            backdrop-filter: blur(12px);
-            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
-            display: flex;
-            flex-direction: column;
-            gap: 1.5rem;
+        .status-in_progress {
+            background: rgba(59, 130, 246, 0.15);
+            color: #3b82f6;
+            border: 1px solid rgba(59, 130, 246, 0.3);
         }
 
-        .metrics-grid {
-            display: grid;
-            grid-template-columns: 1fr;
-            gap: 1.5rem;
-        }
-
-        @media (min-width: 768px) {
-            .metrics-grid {
-                grid-template-columns: 1fr 1fr 1fr;
-            }
-        }
-
-        .metric-card {
-            background: rgba(0, 0, 0, 0.2);
-            border: 1px solid var(--border-color);
-            border-radius: 0.75rem;
-            padding: 1.25rem;
-            display: flex;
-            flex-direction: column;
-            gap: 0.5rem;
+        .empty-state {
             text-align: center;
-        }
-
-        .metric-title {
-            font-size: 0.85rem;
+            padding: 3rem 1rem;
             color: var(--text-muted);
-            text-transform: uppercase;
-            letter-spacing: 0.05em;
-        }
-
-        .metric-value {
-            font-size: 2.25rem;
-            font-weight: 700;
-            font-family: 'Fira Code', monospace;
-            background: linear-gradient(135deg, #a78bfa 0%, #ec4899 100%);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-        }
-
-        .metric-comparison {
-            display: flex;
-            justify-content: space-around;
-            margin-top: 0.5rem;
-            font-size: 0.85rem;
-        }
-
-        .metric-bar-container {
-            width: 100%;
-            height: 6px;
-            background: rgba(255, 255, 255, 0.05);
-            border-radius: 9999px;
-            overflow: hidden;
-            margin-top: 0.5rem;
-        }
-
-        .metric-bar {
-            height: 100%;
-            border-radius: 9999px;
-            width: 0;
-            transition: width 0.5s ease-out;
-        }
-
-        .metric-bar.rest {
-            background: var(--rest-color);
-        }
-
-        .metric-bar.graphql {
-            background: var(--graphql-color);
-        }
-
-        .table-container {
-            overflow-x: auto;
-            border: 1px solid var(--border-color);
-            border-radius: 0.5rem;
-        }
-
-        table {
-            width: 100%;
-            border-collapse: collapse;
-            text-align: left;
-            font-size: 0.9rem;
-        }
-
-        th, td {
-            padding: 0.75rem 1rem;
-            border-bottom: 1px solid var(--border-color);
-        }
-
-        th {
-            background: rgba(255, 255, 255, 0.02);
-            color: var(--text-muted);
-            font-weight: 600;
-        }
-
-        tr:last-child td {
-            border-bottom: none;
         }
     </style>
 </head>
 <body>
-    <div class="container">
-        <header>
-            <h1>Сравнение REST и GraphQL</h1>
-            <p>Практическая разработка одного и того же CRUD-функционала для сущности Task двумя подходами с анализом трафика</p>
-            <div class="meta-info">
-                <div class="meta-item">Институт: <strong>ИПТИП</strong></div>
-                <div class="meta-item">Преподаватель: <strong>Адышкин С.С.</strong></div>
-                <div class="meta-item">Семестр: <strong>2 семестр, 2025-2026 гг.</strong></div>
-                <div class="meta-item">Студент: <strong>Ходыч Д.Е. (ЭФМО-02-25)</strong></div>
+    <header>
+        <h1>Менеджер задач</h1>
+        <p class="subtitle">Практическое занятие №13: Асинхронная обработка задач с помощью RabbitMQ</p>
+    </header>
+
+    <main>
+        <!-- Левая колонка: Форма создания -->
+        <section class="card">
+            <h2>Добавить задачу</h2>
+            <form id="taskForm">
+                <div class="form-group">
+                    <label for="title">Название задачи *</label>
+                    <input type="text" id="title" required placeholder="Например: Изучить RabbitMQ">
+                </div>
+                <div class="form-group">
+                    <label for="description">Описание задачи</label>
+                    <textarea id="description" rows="4" placeholder="Дополнительные детали..."></textarea>
+                </div>
+                <button type="submit">Создать и опубликовать</button>
+            </form>
+        </section>
+
+        <!-- Правая колонка: Список задач -->
+        <section class="card">
+            <h2>Текущие задачи</h2>
+            <div id="tasksContainer" class="tasks-container">
+                <div class="empty-state">Загрузка задач...</div>
             </div>
-        </header>
-
-        <div class="grid-layout">
-            <!-- LEFT PANEL: REST API -->
-            <div class="panel">
-                <div class="panel-title">
-                    <span>🟢 REST API Playground</span>
-                    <span class="badge-api rest">REST</span>
-                </div>
-
-                <!-- REST Actions -->
-                <div style="display: flex; flex-direction: column; gap: 1rem;">
-                    <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
-                        <button onclick="triggerREST('GET_LIST')" class="btn btn-rest" style="flex: 1;">GET /api/tasks</button>
-                        <button onclick="triggerREST('GET_SINGLE')" class="btn btn-secondary">GET /api/tasks?id=1</button>
-                    </div>
-
-                    <div style="border-top: 1px solid var(--border-color); padding-top: 1rem;">
-                        <h4 style="font-size: 0.9rem; margin-bottom: 0.5rem; color: var(--text-muted);">Создать задачу (POST /api/tasks)</h4>
-                        <div class="form-row">
-                            <input class="form-control" type="text" id="rest-title" placeholder="Название" value="Тестовая REST задача">
-                            <input class="form-control" type="text" id="rest-desc" placeholder="Описание" value="Добавлено по HTTP протоколу">
-                        </div>
-                        <button onclick="triggerREST('CREATE')" class="btn btn-rest" style="width: 100%; margin-top: 0.5rem;">Отправить POST запрос</button>
-                    </div>
-
-                    <div style="border-top: 1px solid var(--border-color); padding-top: 1rem;">
-                        <h4 style="font-size: 0.9rem; margin-bottom: 0.5rem; color: var(--text-muted);">Обновить статус (PUT /api/tasks)</h4>
-                        <div class="form-row">
-                            <input class="form-control" type="number" id="rest-update-id" placeholder="ID задачи" value="2">
-                            <select class="form-control" id="rest-update-status">
-                                <option value="pending">Ожидает</option>
-                                <option value="in_progress">В процессе</option>
-                                <option value="completed">Выполнена</option>
-                            </select>
-                        </div>
-                        <button onclick="triggerREST('UPDATE')" class="btn btn-rest" style="width: 100%; margin-top: 0.5rem;">Отправить PUT запрос</button>
-                    </div>
-                </div>
-
-                <!-- REST Output Console -->
-                <div class="console-container">
-                    <div class="console-header">
-                        <span>Запрос: <code id="rest-req-info" style="color: var(--rest-color);">-</code></span>
-                        <span>Размер: <span id="rest-size-badge" class="stats-badge">0 B</span></span>
-                    </div>
-                    <div id="rest-console" class="console-output">Инициализировано...</div>
-                </div>
-            </div>
-
-            <!-- RIGHT PANEL: GraphQL API -->
-            <div class="panel">
-                <div class="panel-title">
-                    <span>💖 GraphQL Playground</span>
-                    <span class="badge-api graphql">GraphQL</span>
-                </div>
-
-                <!-- GraphQL Actions -->
-                <div style="display: flex; flex-direction: column; gap: 1rem;">
-                    <div class="form-group">
-                        <label for="graphql-query">Тело запроса (GraphQL Query/Mutation)</label>
-                        <textarea class="form-control" id="graphql-query" rows="8" placeholder="GraphQL Query/Mutation..."></textarea>
-                    </div>
-
-                    <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
-                        <button onclick="setGraphQLTemplate('QUERY_ALL_FIELDS')" class="btn btn-secondary" style="font-size: 0.8rem; padding: 0.4rem 0.75rem;">Все поля (Query)</button>
-                        <button onclick="setGraphQLTemplate('QUERY_TITLE_ONLY')" class="btn btn-secondary" style="font-size: 0.8rem; padding: 0.4rem 0.75rem;">Только title (Query)</button>
-                        <button onclick="setGraphQLTemplate('MUTATION_CREATE')" class="btn btn-secondary" style="font-size: 0.8rem; padding: 0.4rem 0.75rem;">Создать (Mutation)</button>
-                        <button onclick="setGraphQLTemplate('MUTATION_UPDATE')" class="btn btn-secondary" style="font-size: 0.8rem; padding: 0.4rem 0.75rem;">Статус (Mutation)</button>
-                    </div>
-
-                    <button onclick="triggerGraphQL()" class="btn btn-graphql" style="width: 100%;">Выполнить POST /graphql</button>
-                </div>
-
-                <!-- GraphQL Output Console -->
-                <div class="console-container">
-                    <div class="console-header">
-                        <span>Тип операции: <code id="graphql-req-info" style="color: var(--graphql-color);">-</code></span>
-                        <span>Размер: <span id="graphql-size-badge" class="stats-badge">0 B</span></span>
-                    </div>
-                    <div id="graphql-console" class="console-output">Инициализировано...</div>
-                </div>
-            </div>
-        </div>
-
-        <!-- BOTTOM PANEL: Comparative Metrics Dashboard -->
-        <div class="dashboard">
-            <h3 style="font-size: 1.4rem; font-weight: 600; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem;">
-                📊 Дашборд сетевого трафика (Сравнение оверхеда)
-            </h3>
-            
-            <div class="metrics-grid">
-                <!-- REST Last Bytes -->
-                <div class="metric-card">
-                    <div class="metric-title">Последний REST ответ</div>
-                    <div id="rest-metric-val" class="metric-value">0 B</div>
-                    <div class="metric-comparison">
-                        <span>Нагрузка: 100%</span>
-                    </div>
-                    <div class="metric-bar-container">
-                        <div id="rest-metric-bar" class="metric-bar rest" style="width: 0%;"></div>
-                    </div>
-                </div>
-
-                <!-- GraphQL Last Bytes -->
-                <div class="metric-card">
-                    <div class="metric-title">Последний GraphQL ответ</div>
-                    <div id="graphql-metric-val" class="metric-value">0 B</div>
-                    <div class="metric-comparison">
-                        <span>Сжатие: <span id="graphql-savings-percent" style="color: var(--graphql-color); font-weight: 600;">0%</span></span>
-                    </div>
-                    <div class="metric-bar-container">
-                        <div id="graphql-metric-bar" class="metric-bar graphql" style="width: 0%;"></div>
-                    </div>
-                </div>
-
-                <!-- Verdict -->
-                <div class="metric-card" style="justify-content: center;">
-                    <div class="metric-title">Вердикт по избыточности (Over-fetching)</div>
-                    <div id="verdict-val" style="font-size: 1.15rem; font-weight: 600; color: #a78bfa; margin-top: 0.5rem; line-height: 1.4;">
-                        Запустите запросы для проведения анализа
-                    </div>
-                </div>
-            </div>
-
-            <!-- Comparison Table -->
-            <div style="margin-top: 1rem;">
-                <h4 style="font-size: 1.1rem; font-weight: 600; margin-bottom: 0.75rem;">Сравнительный анализ архитектурных различий</h4>
-                <div class="table-container">
-                    <table>
-                        <thead>
-                            <tr>
-                                <th>Критерий сравнения</th>
-                                <th style="color: var(--rest-color);">REST API (Representational State Transfer)</th>
-                                <th style="color: var(--graphql-color);">GraphQL API (Graph Query Language)</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr>
-                                <td><strong>Адресация и Эндпоинты</strong></td>
-                                <td>Множество URL, распределенных по ресурсам (например, <code>/api/tasks</code>, <code>/api/tasks/1</code>).</td>
-                                <td>Один общий эндпоинт (обычно <code>POST /graphql</code>) для всех типов операций.</td>
-                            </tr>
-                            <tr>
-                                <td><strong>Объем трафика (Over-fetching)</strong></td>
-                                <td>Высокий. Сервер отправляет фиксированную структуру данных, включая ненужные клиенту поля (например, описание, даты).</td>
-                                <td>Низкий (минимальный). Клиент указывает в запросе точный список полей, которые ему нужны, экономя байты.</td>
-                            </tr>
-                            <tr>
-                                <td><strong>Количество запросов (Under-fetching)</strong></td>
-                                <td>Часто требуется выполнить несколько запросов (например, получить список задач, а затем детали по каждой).</td>
-                                <td>Минимальное. Позволяет агрегировать вложенные данные в рамках одного запроса.</td>
-                            </tr>
-                            <tr>
-                                <td><strong>Спецификация (Контракт)</strong></td>
-                                <td>Описывается внешними инструментами (Swagger / OpenAPI, RAML). Часто расходится с реальным кодом.</td>
-                                <td>Строгая типизация за счет встроенной схемы (SDL). Самодокументируемый API.</td>
-                            </tr>
-                            <tr>
-                                <td><strong>Обработка ошибок</strong></td>
-                                <td>Использование стандартных статус-кодов HTTP (400 Bad Request, 404 Not Found, 500 Server Error).</td>
-                                <td>Практически всегда возвращает <code>200 OK</code>, ошибки возвращаются в специальном массиве <code>errors</code> внутри JSON.</td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-        </div>
-    </div>
+        </section>
+    </main>
 
     <script>
-        // GraphQL Templates dictionary
-        const graphqlTemplates = {
-            QUERY_ALL_FIELDS: `query GetTasks {
-  tasks {
-    id
-    title
-    description
-    status
-    created_at
-  }
-}`,
-            QUERY_TITLE_ONLY: `query GetTasksTitleOnly {
-  tasks {
-    id
-    title
-    status
-  }
-}`,
-            MUTATION_CREATE: `mutation CreateNewTask {
-  createTask(title: "Новая GraphQL Задача", description: "Создана через мутацию") {
-    id
-    title
-    description
-    status
-  }
-}`,
-            MUTATION_UPDATE: `mutation UpdateTaskStatus {
-  updateTask(id: 3, status: "completed") {
-    id
-    title
-    status
-  }
-}`
-        };
+        const tasksContainer = document.getElementById('tasksContainer');
+        const taskForm = document.getElementById('taskForm');
 
-        // Set GraphQL text area
-        function setGraphQLTemplate(key) {
-            document.getElementById('graphql-query').value = graphqlTemplates[key];
-        }
-
-        // Initialize with default template
-        setGraphQLTemplate('QUERY_ALL_FIELDS');
-
-        // Global metrics states
-        let lastRestBytes = 0;
-        let lastGraphQLBytes = 0;
-
-        // Perform REST API requests
-        function triggerREST(action) {
-            const consoleDiv = document.getElementById('rest-console');
-            const sizeBadge = document.getElementById('rest-size-badge');
-            const reqInfo = document.getElementById('rest-req-info');
-            
-            consoleDiv.innerText = 'Отправка запроса...';
-            reqInfo.innerText = '-';
-            
-            let url = '/api/tasks';
-            let options = {
-                headers: {
-                    'Content-Type': 'application/json'
+        // Fetch and display tasks
+        async function fetchTasks() {
+            try {
+                const response = await fetch('/api/tasks');
+                if (!response.ok) throw new Error('Ошибка сети');
+                const tasks = await response.json();
+                
+                if (!tasks || tasks.length === 0) {
+                    tasksContainer.innerHTML = '<div class="empty-state">Нет созданных задач</div>';
+                    return;
                 }
-            };
 
-            if (action === 'GET_LIST') {
-                options.method = 'GET';
-                reqInfo.innerText = 'GET /api/tasks';
-            } else if (action === 'GET_SINGLE') {
-                options.method = 'GET';
-                url += '?id=1';
-                reqInfo.innerText = 'GET /api/tasks?id=1';
-            } else if (action === 'CREATE') {
-                options.method = 'POST';
-                const title = document.getElementById('rest-title').value;
-                const desc = document.getElementById('rest-desc').value;
-                options.body = JSON.stringify({ title: title, description: desc });
-                reqInfo.innerText = 'POST /api/tasks';
-            } else if (action === 'UPDATE') {
-                options.method = 'PUT';
-                const id = parseInt(document.getElementById('rest-update-id').value) || 0;
-                const status = document.getElementById('rest-update-status').value;
-                options.body = JSON.stringify({ id: id, status: status });
-                reqInfo.innerText = 'PUT /api/tasks';
-            }
-
-            fetch(url, options)
-                .then(response => {
-                    return response.text().then(text => {
-                        const bytes = new Blob([text]).size;
-                        lastRestBytes = bytes;
-                        
-                        sizeBadge.innerText = `${bytes} B`;
-                        document.getElementById('rest-metric-val').innerText = `${bytes} B`;
-                        
-                        // Parse JSON for formatted view
-                        try {
-                            const parsed = JSON.parse(text);
-                            consoleDiv.innerText = `HTTP ${response.status}\n\n` + JSON.stringify(parsed, null, 2);
-                        } catch(e) {
-                            consoleDiv.innerText = `HTTP ${response.status}\n\n` + text;
-                        }
-                        
-                        updateDashboard();
-                    });
-                })
-                .catch(err => {
-                    consoleDiv.innerText = 'Ошибка соединения: ' + err.message;
-                });
-        }
-
-        // Perform GraphQL request
-        function triggerGraphQL() {
-            const consoleDiv = document.getElementById('graphql-console');
-            const sizeBadge = document.getElementById('graphql-size-badge');
-            const reqInfo = document.getElementById('graphql-req-info');
-            const queryText = document.getElementById('graphql-query').value;
-            
-            consoleDiv.innerText = 'Отправка GraphQL запроса...';
-            reqInfo.innerText = 'POST /graphql';
-
-            fetch('/graphql', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json'
-                },
-                body: JSON.stringify({ query: queryText })
-            })
-            .then(response => {
-                return response.text().then(text => {
-                    const bytes = new Blob([text]).size;
-                    lastGraphQLBytes = bytes;
-
-                    sizeBadge.innerText = `${bytes} B`;
-                    document.getElementById('graphql-metric-val').innerText = `${bytes} B`;
-
-                    try {
-                        const parsed = JSON.parse(text);
-                        consoleDiv.innerText = `HTTP ${response.status}\n\n` + JSON.stringify(parsed, null, 2);
-                    } catch(e) {
-                        consoleDiv.innerText = `HTTP ${response.status}\n\n` + text;
-                    }
-
-                    updateDashboard();
-                });
-            })
-            .catch(err => {
-                consoleDiv.innerText = 'Ошибка соединения: ' + err.message;
-            });
-        }
-
-        // Update Comparison Dashboard values and bars
-        function updateDashboard() {
-            const restBar = document.getElementById('rest-metric-bar');
-            const gqlBar = document.getElementById('graphql-metric-bar');
-            const savingsSpan = document.getElementById('graphql-savings-percent');
-            const verdict = document.getElementById('verdict-val');
-
-            if (lastRestBytes === 0 && lastGraphQLBytes === 0) return;
-
-            const max = Math.max(lastRestBytes, lastGraphQLBytes, 1);
-            
-            const restPercent = (lastRestBytes / max) * 100;
-            const gqlPercent = (lastGraphQLBytes / max) * 100;
-
-            restBar.style.width = `${restPercent}%`;
-            gqlBar.style.width = `${gqlPercent}%`;
-
-            if (lastRestBytes > 0 && lastGraphQLBytes > 0) {
-                const diff = lastRestBytes - lastGraphQLBytes;
-                if (diff > 0) {
-                    const savings = Math.round((diff / lastRestBytes) * 100);
-                    savingsSpan.innerText = `${savings}% экономия`;
-                    verdict.innerHTML = `🛡️ <strong>GraphQL выиграл!</strong><br>Запрос GraphQL компактнее на <strong>${diff} байт (${savings}%)</strong>, предотвращая избыточность (Over-fetching).`;
-                } else if (diff < 0) {
-                    const extra = Math.round((Math.abs(diff) / lastRestBytes) * 100);
-                    savingsSpan.innerText = `-${extra}% оверхед`;
-                    verdict.innerHTML = `⚠️ <strong>REST компактнее!</strong><br>В данном сценарии REST выиграл на <strong>${Math.abs(diff)} байт</strong>, так как GraphQL имеет оверхед структуры конверта запроса.`;
-                } else {
-                    savingsSpan.innerText = `0%`;
-                    verdict.innerHTML = `⚖️ <strong>Равновесие!</strong><br>Размер ответов REST и GraphQL совпадает.`;
-                }
-            } else {
-                verdict.innerText = 'Запустите оба типа запросов для сравнения трафика.';
+                tasksContainer.innerHTML = tasks.map(task => `
+                    <div class="task-item">
+                        <div class="task-info">
+                            <div class="task-title">${escapeHTML(task.title)}</div>
+                            ${task.description ? `<div class="task-desc">${escapeHTML(task.description)}</div>` : ''}
+                            <div class="task-time">${new Date(task.created_at).toLocaleString()}</div>
+                        </div>
+                        <div class="status-badge status-${task.status}">
+                            ${escapeHTML(task.status)}
+                        </div>
+                    </div>
+                `).join('');
+            } catch (err) {
+                console.error(err);
+                tasksContainer.innerHTML = '<div class="empty-state" style="color: #ef4444;">Не удалось загрузить задачи</div>';
             }
         }
+
+        // Handle task submission
+        taskForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const title = document.getElementById('title').value.trim();
+            const description = document.getElementById('description').value.trim();
+
+            if (!title) return;
+
+            try {
+                const response = await fetch('/api/tasks', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ title, description })
+                });
+
+                if (!response.ok) throw new Error('Не удалось создать задачу');
+                
+                // Clear input
+                document.getElementById('title').value = '';
+                document.getElementById('description').value = '';
+                
+                // Refresh task list
+                await fetchTasks();
+            } catch (err) {
+                alert(err.message);
+            }
+        });
+
+        function escapeHTML(str) {
+            return str
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        // Initial fetch and set interval to keep updated
+        fetchTasks();
+        setInterval(fetchTasks, 3000);
     </script>
 </body>
 </html>

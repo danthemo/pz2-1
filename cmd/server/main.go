@@ -1,10 +1,12 @@
 package main
 
 import (
+	"context"
 	"crypto/rand"
 	"crypto/rsa"
 	"crypto/x509"
 	"crypto/x509/pkix"
+	"encoding/json"
 	"encoding/pem"
 	"fmt"
 	"log"
@@ -15,7 +17,8 @@ import (
 	"time"
 
 	"example.com/pz9-cache/internal/data"
-	"example.com/pz9-cache/internal/httpapi"
+	"example.com/pz9-cache/internal/rabbitmq"
+	amqp "github.com/rabbitmq/amqp091-go"
 )
 
 func main() {
@@ -29,39 +32,142 @@ func main() {
 		log.Fatalf("Failed to ensure TLS certificates: %v", err)
 	}
 
-	// 2. Initialize SQLite Database Repo and Redis client
-	redisAddr := os.Getenv("REDIS_ADDR")
-	if redisAddr == "" {
-		redisAddr = "localhost:6379"
-	}
-	instanceID := os.Getenv("INSTANCE_ID")
-	if instanceID == "" {
-		instanceID = "local-instance"
-	}
-	log.Printf("Starting instance %s. Connecting to SQLite database: %s and Redis: %s...", instanceID, dbFile, redisAddr)
-	repo, err := data.NewRepo(dbFile, redisAddr)
+	// 2. Initialize SQLite Database Repo
+	log.Printf("Connecting to SQLite database: %s...", dbFile)
+	repo, err := data.NewRepo(dbFile)
 	if err != nil {
 		log.Fatalf("Failed to initialize repository: %v", err)
 	}
 	defer repo.Close()
 
-	// 3. Set up routes
-	handler := httpapi.NewHandler(repo, instanceID)
+	// 3. Connect to RabbitMQ
+	rabbitmqURL := os.Getenv("RABBITMQ_URL")
+	if rabbitmqURL == "" {
+		rabbitmqURL = "amqp://guest:guest@localhost:5672/"
+	}
+	log.Printf("Connecting to RabbitMQ at %s...", rabbitmqURL)
+	conn, ch, err := rabbitmq.Connect(rabbitmqURL)
+	if err != nil {
+		log.Fatalf("Failed to connect to RabbitMQ: %v", err)
+	}
+	defer conn.Close()
+	defer ch.Close()
+
+	// 4. Declare Queue
+	queueName := "tasks"
+	_, err = ch.QueueDeclare(
+		queueName, // name
+		true,      // durable
+		false,     // delete when unused
+		false,     // exclusive
+		false,     // no-wait
+		nil,       // arguments
+	)
+	if err != nil {
+		log.Fatalf("Failed to declare a queue: %v", err)
+	}
+	log.Printf("Queue %q successfully declared.", queueName)
+
+	// 5. Set up HTTP handlers
 	mux := http.NewServeMux()
 
-	mux.HandleFunc("/", handler.IndexHandler)
-	mux.HandleFunc("/login", handler.LoginHandler)
-	mux.HandleFunc("/logout", handler.LogoutHandler)
-	mux.HandleFunc("/comments/safe", handler.AddCommentSafeHandler)
-	mux.HandleFunc("/comments/unsafe", handler.AddCommentUnsafeHandler)
-	mux.HandleFunc("/api/tasks", handler.TasksRESTHandler)
-	mux.HandleFunc("/graphql", handler.GraphQLHandler)
-	mux.HandleFunc("/health", handler.Health)
+	// Serve the static index.html UI
+	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/" {
+			http.NotFound(w, r)
+			return
+		}
+		http.ServeFile(w, r, "templates/index.html")
+	})
 
-	// 4. Wrap with Logger Middleware
-	rootHandler := httpapi.LoggerMiddleware(mux, instanceID)
+	// Tasks API Handler
+	mux.HandleFunc("/api/tasks", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		switch r.Method {
+		case http.MethodGet:
+			tasks, err := repo.GetTasks()
+			if err != nil {
+				w.WriteHeader(http.StatusInternalServerError)
+				json.NewEncoder(w).Encode(map[string]string{"error": err.Error()})
+				return
+			}
+			json.NewEncoder(w).Encode(tasks)
 
-	// 5. Start HTTPS Server
+		case http.MethodPost:
+			var req struct {
+				Title       string `json:"title"`
+				Description string `json:"description"`
+			}
+			if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+				w.WriteHeader(http.StatusBadRequest)
+				json.NewEncoder(w).Encode(map[string]string{"error": "Invalid request body"})
+				return
+			}
+
+			if req.Title == "" {
+				w.WriteHeader(http.StatusBadRequest)
+				json.NewEncoder(w).Encode(map[string]string{"error": "Task title cannot be empty"})
+				return
+			}
+
+			// Create in SQLite
+			task, err := repo.CreateTask(req.Title, req.Description)
+			if err != nil {
+				w.WriteHeader(http.StatusInternalServerError)
+				json.NewEncoder(w).Encode(map[string]string{"error": err.Error()})
+				return
+			}
+			log.Printf("[Server] Task created in DB: ID=%d, Title=%q", task.ID, task.Title)
+
+			// Publish to RabbitMQ
+			taskBytes, err := json.Marshal(task)
+			if err != nil {
+				log.Printf("Warning: Failed to marshal task for publishing: %v", err)
+			} else {
+				ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+				err = ch.PublishWithContext(ctx,
+					"",        // exchange
+					queueName, // routing key / queue name
+					false,     // mandatory
+					false,     // immediate
+					amqp.Publishing{
+						ContentType:  "application/json",
+						DeliveryMode: amqp.Persistent, // make message persistent
+						Body:         taskBytes,
+					},
+				)
+				cancel()
+				if err != nil {
+					log.Printf("Error: Failed to publish task to RabbitMQ: %v", err)
+				} else {
+					log.Printf("[Server] Task published to RabbitMQ queue %q: ID=%d", queueName, task.ID)
+				}
+			}
+
+			w.WriteHeader(http.StatusCreated)
+			json.NewEncoder(w).Encode(task)
+
+		default:
+			w.WriteHeader(http.StatusMethodNotAllowed)
+			json.NewEncoder(w).Encode(map[string]string{"error": "Method not allowed"})
+		}
+	})
+
+	// Health Check Handler
+	mux.HandleFunc("/health", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(map[string]string{"status": "UP"})
+	})
+
+	// Wrap with logging middleware
+	rootHandler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		start := time.Now()
+		log.Printf("[HTTP] Request received: %s %s from %s", r.Method, r.URL.Path, r.RemoteAddr)
+		mux.ServeHTTP(w, r)
+		log.Printf("[HTTP] Request handled: %s %s in %v", r.Method, r.URL.Path, time.Since(start))
+	})
+
+	// 6. Start HTTPS Server
 	addr := ":8443"
 	log.Printf("Server starting on HTTPS https://localhost%s", addr)
 	if err := http.ListenAndServeTLS(addr, certFile, keyFile, rootHandler); err != nil {
@@ -74,7 +180,6 @@ func ensureCertificates(certPath, keyPath string) error {
 	_, errCert := os.Stat(certPath)
 	_, errKey := os.Stat(keyPath)
 
-	// If both exist, do nothing
 	if errCert == nil && errKey == nil {
 		log.Println("TLS certificates already exist.")
 		return nil
@@ -98,7 +203,7 @@ func ensureCertificates(certPath, keyPath string) error {
 	template := x509.Certificate{
 		SerialNumber: serialNumber,
 		Subject: pkix.Name{
-			Organization: []string{"University Practice PZ6"},
+			Organization: []string{"University Practice PZ13"},
 			CommonName:   "localhost",
 		},
 		NotBefore:             notBefore,
@@ -116,7 +221,6 @@ func ensureCertificates(certPath, keyPath string) error {
 		return fmt.Errorf("failed to create certificate: %w", err)
 	}
 
-	// Write certificate file
 	certOut, err := os.Create(certPath)
 	if err != nil {
 		return fmt.Errorf("failed to open cert.pem for writing: %w", err)
@@ -126,7 +230,6 @@ func ensureCertificates(certPath, keyPath string) error {
 		return fmt.Errorf("failed to write data to cert.pem: %w", err)
 	}
 
-	// Write key file
 	keyOut, err := os.OpenFile(keyPath, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0600)
 	if err != nil {
 		return fmt.Errorf("failed to open key.pem for writing: %w", err)
