@@ -54,8 +54,8 @@ func main() {
 	mux.HandleFunc("/logout", handler.LogoutHandler)
 	mux.HandleFunc("/comments/safe", handler.AddCommentSafeHandler)
 	mux.HandleFunc("/comments/unsafe", handler.AddCommentUnsafeHandler)
-	mux.HandleFunc("/comments/get", handler.GetCommentHandler)
-	mux.HandleFunc("/comments/delete", handler.DeleteCommentHandler)
+	mux.HandleFunc("/api/tasks", handler.TasksRESTHandler)
+	mux.HandleFunc("/graphql", handler.GraphQLHandler)
 	mux.HandleFunc("/health", handler.Health)
 
 	// 4. Wrap with Logger Middleware

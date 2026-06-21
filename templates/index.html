@@ -3,8 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ПЗ №10: Горизонтальное масштабирование</title>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <title>ПЗ №12: Сравнение REST и GraphQL</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
     <style>
         :root {
             --bg-color: #0b0f19;
@@ -14,10 +14,13 @@
             --text-muted: #94a3b8;
             --primary: #6366f1;
             --primary-hover: #4f46e5;
-            --safe-color: #10b981;
-            --safe-bg: rgba(16, 185, 129, 0.15);
-            --unsafe-color: #ef4444;
-            --unsafe-bg: rgba(239, 68, 68, 0.15);
+            --rest-color: #10b981;
+            --rest-bg: rgba(16, 185, 129, 0.15);
+            --graphql-color: #ec4899;
+            --graphql-bg: rgba(236, 72, 153, 0.15);
+            --badge-completed: #10b981;
+            --badge-in_progress: #f59e0b;
+            --badge-pending: #6366f1;
         }
 
         * {
@@ -27,18 +30,18 @@
         }
 
         body {
-            font-family: 'Inter', sans-serif;
+            font-family: 'Outfit', sans-serif;
             background-color: var(--bg-color);
             color: var(--text-color);
             line-height: 1.5;
             padding: 2rem 1rem;
             min-height: 100vh;
             background-image: radial-gradient(circle at 10% 20%, rgba(99, 102, 241, 0.15) 0%, transparent 40%),
-                              radial-gradient(circle at 90% 80%, rgba(239, 68, 68, 0.1) 0%, transparent 40%);
+                              radial-gradient(circle at 90% 80%, rgba(236, 72, 153, 0.12) 0%, transparent 40%);
         }
 
         .container {
-            max-width: 1200px;
+            max-width: 1280px;
             margin: 0 auto;
         }
 
@@ -50,17 +53,19 @@
         }
 
         header h1 {
-            font-size: 2.25rem;
+            font-size: 2.5rem;
             font-weight: 700;
             margin-bottom: 0.5rem;
-            background: linear-gradient(135deg, #a78bfa 0%, #6366f1 100%);
+            background: linear-gradient(135deg, #a78bfa 0%, #6366f1 50%, #ec4899 100%);
             -webkit-background-clip: text;
             -webkit-text-fill-color: transparent;
         }
 
         header p {
             color: var(--text-muted);
-            font-size: 1rem;
+            font-size: 1.1rem;
+            max-width: 700px;
+            margin: 0 auto;
         }
 
         .meta-info {
@@ -68,7 +73,7 @@
             flex-wrap: wrap;
             justify-content: center;
             gap: 1.5rem;
-            margin-top: 1rem;
+            margin-top: 1.25rem;
             font-size: 0.875rem;
             color: var(--text-muted);
         }
@@ -84,36 +89,16 @@
             color: var(--text-color);
         }
 
-        .alert {
-            padding: 1rem;
-            border-radius: 0.5rem;
-            margin-bottom: 1.5rem;
-            font-weight: 500;
-            font-size: 0.9rem;
-            animation: fadeIn 0.3s ease-in-out;
-        }
-
-        .alert-error {
-            background-color: var(--unsafe-bg);
-            color: var(--unsafe-color);
-            border: 1px solid rgba(239, 68, 68, 0.3);
-        }
-
-        .alert-success {
-            background-color: var(--safe-bg);
-            color: var(--safe-color);
-            border: 1px solid rgba(16, 185, 129, 0.3);
-        }
-
         .grid-layout {
             display: grid;
             grid-template-columns: 1fr;
             gap: 2rem;
+            margin-bottom: 2rem;
         }
 
-        @media (min-width: 900px) {
+        @media (min-width: 1024px) {
             .grid-layout {
-                grid-template-columns: 1fr 2fr;
+                grid-template-columns: 1fr 1fr;
             }
         }
 
@@ -130,34 +115,35 @@
         }
 
         .panel-title {
-            font-size: 1.25rem;
+            font-size: 1.4rem;
             font-weight: 600;
             border-bottom: 1px solid var(--border-color);
             padding-bottom: 0.75rem;
             margin-bottom: 0.25rem;
             display: flex;
             align-items: center;
-            gap: 0.5rem;
+            justify-content: space-between;
         }
 
-        .badge {
+        .badge-api {
             font-size: 0.75rem;
-            font-weight: 600;
-            padding: 0.15rem 0.5rem;
-            border-radius: 0.25rem;
+            font-weight: 700;
+            padding: 0.25rem 0.75rem;
+            border-radius: 9999px;
+            letter-spacing: 0.05em;
             text-transform: uppercase;
         }
 
-        .badge-safe {
-            background: var(--safe-bg);
-            color: var(--safe-color);
-            border: 1px solid rgba(16, 185, 129, 0.2);
+        .badge-api.rest {
+            background: var(--rest-bg);
+            color: var(--rest-color);
+            border: 1px solid rgba(16, 185, 129, 0.3);
         }
 
-        .badge-unsafe {
-            background: var(--unsafe-bg);
-            color: var(--unsafe-color);
-            border: 1px solid rgba(239, 68, 68, 0.2);
+        .badge-api.graphql {
+            background: var(--graphql-bg);
+            color: var(--graphql-color);
+            border: 1px solid rgba(236, 72, 153, 0.3);
         }
 
         .form-group {
@@ -165,6 +151,12 @@
             flex-direction: column;
             gap: 0.5rem;
             margin-bottom: 1rem;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
         }
 
         .form-group label {
@@ -189,8 +181,12 @@
             border-color: var(--primary);
         }
 
+        textarea.form-control {
+            font-family: 'Fira Code', monospace;
+            font-size: 0.85rem;
+        }
+
         .btn {
-            background: var(--primary);
             color: white;
             border: none;
             border-radius: 0.375rem;
@@ -203,15 +199,26 @@
             justify-content: center;
             align-items: center;
             gap: 0.5rem;
-            text-decoration: none;
-        }
-
-        .btn:hover {
-            background: var(--primary-hover);
         }
 
         .btn:active {
             transform: scale(0.98);
+        }
+
+        .btn-rest {
+            background: var(--rest-color);
+        }
+
+        .btn-rest:hover {
+            background: #059669;
+        }
+
+        .btn-graphql {
+            background: var(--graphql-color);
+        }
+
+        .btn-graphql:hover {
+            background: #db2777;
         }
 
         .btn-secondary {
@@ -224,484 +231,592 @@
             background: rgba(255, 255, 255, 0.1);
         }
 
-        .btn-unsafe {
-            background: var(--unsafe-color);
-        }
-
-        .btn-unsafe:hover {
-            background: #dc2626;
-        }
-
-        .btn-group {
-            display: flex;
-            gap: 0.75rem;
-        }
-
-        .session-info {
-            background: rgba(255, 255, 255, 0.02);
-            border: 1px solid var(--border-color);
-            border-radius: 0.5rem;
-            padding: 1rem;
-            font-size: 0.85rem;
+        /* Console styling */
+        .console-container {
             display: flex;
             flex-direction: column;
             gap: 0.5rem;
         }
 
-        .session-info-row {
+        .console-header {
             display: flex;
             justify-content: space-between;
+            align-items: center;
+            font-size: 0.8rem;
+            color: var(--text-muted);
         }
 
-        .session-info-row span:last-child {
-            font-family: monospace;
-            color: #a78bfa;
+        .console-output {
+            background: #05070c;
+            border: 1px solid var(--border-color);
+            border-radius: 0.5rem;
+            padding: 1rem;
+            font-family: 'Fira Code', monospace;
+            font-size: 0.85rem;
+            max-height: 250px;
+            overflow-y: auto;
+            white-space: pre-wrap;
             word-break: break-all;
-            text-align: right;
-            padding-left: 1rem;
         }
 
-        /* Comments comparison layout */
-        .comments-columns {
+        .stats-badge {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--border-color);
+            padding: 0.2rem 0.5rem;
+            border-radius: 0.25rem;
+            font-family: 'Fira Code', monospace;
+            color: #a78bfa;
+        }
+
+        /* Task Cards */
+        .task-list {
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+            max-height: 250px;
+            overflow-y: auto;
+            border: 1px solid var(--border-color);
+            border-radius: 0.5rem;
+            padding: 0.75rem;
+            background: rgba(0, 0, 0, 0.2);
+        }
+
+        .task-card {
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid var(--border-color);
+            border-radius: 0.375rem;
+            padding: 0.75rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .task-info {
+            display: flex;
+            flex-direction: column;
+            gap: 0.25rem;
+        }
+
+        .task-title {
+            font-weight: 600;
+            font-size: 0.95rem;
+        }
+
+        .task-desc {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+        }
+
+        .task-meta {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.75rem;
+        }
+
+        .badge-status {
+            font-size: 0.7rem;
+            font-weight: 600;
+            padding: 0.15rem 0.5rem;
+            border-radius: 0.25rem;
+            text-transform: uppercase;
+        }
+
+        .badge-status.completed {
+            background: rgba(16, 185, 129, 0.15);
+            color: var(--badge-completed);
+            border: 1px solid rgba(16, 185, 129, 0.3);
+        }
+
+        .badge-status.in_progress {
+            background: rgba(245, 158, 11, 0.15);
+            color: var(--badge-in_progress);
+            border: 1px solid rgba(245, 158, 11, 0.3);
+        }
+
+        .badge-status.pending {
+            background: rgba(99, 102, 241, 0.15);
+            color: var(--badge-pending);
+            border: 1px solid rgba(99, 102, 241, 0.3);
+        }
+
+        /* Comparison Dashboard */
+        .dashboard {
+            background: var(--panel-bg);
+            border-radius: 1rem;
+            border: 1px solid var(--border-color);
+            padding: 2rem;
+            backdrop-filter: blur(12px);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+
+        .metrics-grid {
             display: grid;
             grid-template-columns: 1fr;
             gap: 1.5rem;
         }
 
         @media (min-width: 768px) {
-            .comments-columns {
-                grid-template-columns: 1fr 1fr;
+            .metrics-grid {
+                grid-template-columns: 1fr 1fr 1fr;
             }
         }
 
-        .comments-column {
-            background: rgba(0, 0, 0, 0.15);
-            border-radius: 0.75rem;
+        .metric-card {
+            background: rgba(0, 0, 0, 0.2);
             border: 1px solid var(--border-color);
+            border-radius: 0.75rem;
             padding: 1.25rem;
             display: flex;
             flex-direction: column;
-            gap: 1rem;
+            gap: 0.5rem;
+            text-align: center;
         }
 
-        .comment-card {
-            background: rgba(255, 255, 255, 0.02);
+        .metric-title {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .metric-value {
+            font-size: 2.25rem;
+            font-weight: 700;
+            font-family: 'Fira Code', monospace;
+            background: linear-gradient(135deg, #a78bfa 0%, #ec4899 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .metric-comparison {
+            display: flex;
+            justify-content: space-around;
+            margin-top: 0.5rem;
+            font-size: 0.85rem;
+        }
+
+        .metric-bar-container {
+            width: 100%;
+            height: 6px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 9999px;
+            overflow: hidden;
+            margin-top: 0.5rem;
+        }
+
+        .metric-bar {
+            height: 100%;
+            border-radius: 9999px;
+            width: 0;
+            transition: width 0.5s ease-out;
+        }
+
+        .metric-bar.rest {
+            background: var(--rest-color);
+        }
+
+        .metric-bar.graphql {
+            background: var(--graphql-color);
+        }
+
+        .table-container {
+            overflow-x: auto;
             border: 1px solid var(--border-color);
             border-radius: 0.5rem;
-            padding: 1rem;
-            display: flex;
-            flex-direction: column;
-            gap: 0.5rem;
-            transition: transform 0.2s;
         }
 
-        .comment-card:hover {
-            transform: translateY(-2px);
-        }
-
-        .comment-meta {
-            display: flex;
-            justify-content: space-between;
-            font-size: 0.75rem;
-            color: var(--text-muted);
-            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
-            padding-bottom: 0.25rem;
-        }
-
-        .comment-author {
-            font-weight: 600;
-            color: #a78bfa;
-        }
-
-        .comment-body {
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
             font-size: 0.9rem;
-            word-break: break-word;
         }
 
-        /* Attacker Playground styling */
-        .attacker-card {
-            border: 1px dashed var(--unsafe-color);
-            background: rgba(239, 68, 68, 0.05);
+        th, td {
+            padding: 0.75rem 1rem;
+            border-bottom: 1px solid var(--border-color);
         }
 
-        .attacker-title {
-            color: var(--unsafe-color);
+        th {
+            background: rgba(255, 255, 255, 0.02);
+            color: var(--text-muted);
+            font-weight: 600;
         }
 
-        .badge-hit {
-            background: rgba(16, 185, 129, 0.15);
-            color: #10b981;
-            border: 1px solid rgba(16, 185, 129, 0.3);
-        }
-
-        .badge-miss {
-            background: rgba(245, 158, 11, 0.15);
-            color: #f59e0b;
-            border: 1px solid rgba(245, 158, 11, 0.3);
-        }
-
-        .badge-fallback {
-            background: rgba(239, 68, 68, 0.15);
-            color: #ef4444;
-            border: 1px solid rgba(239, 68, 68, 0.3);
-        }
-
-        @keyframes fadeIn {
-            from { opacity: 0; transform: translateY(-5px); }
-            to { opacity: 1; transform: translateY(0); }
+        tr:last-child td {
+            border-bottom: none;
         }
     </style>
 </head>
 <body>
     <div class="container">
         <header>
-            <h1>Горизонтальное масштабирование: Load Balancer (NGINX)</h1>
-            <p>Практическое занятие №10 по Технологиям индустриального программирования</p>
+            <h1>Сравнение REST и GraphQL</h1>
+            <p>Практическая разработка одного и того же CRUD-функционала для сущности Task двумя подходами с анализом трафика</p>
             <div class="meta-info">
                 <div class="meta-item">Институт: <strong>ИПТИП</strong></div>
                 <div class="meta-item">Преподаватель: <strong>Адышкин С.С.</strong></div>
                 <div class="meta-item">Семестр: <strong>2 семестр, 2025-2026 гг.</strong></div>
                 <div class="meta-item">Студент: <strong>Ходыч Д.Е. (ЭФМО-02-25)</strong></div>
             </div>
-            <div class="meta-info" style="margin-top: 0.75rem;">
-                <div class="meta-item" style="background: rgba(99, 102, 241, 0.15); border-color: rgba(99, 102, 241, 0.3);">
-                    Обработано сервером: <strong style="color: #a78bfa; text-shadow: 0 0 8px rgba(167, 139, 250, 0.3);">{{.InstanceID}}</strong>
-                </div>
-            </div>
         </header>
 
-        {{if .Error}}
-        <div class="alert alert-error">
-            ⚠️ Ошибка: {{.Error}}
-        </div>
-        {{end}}
-
-        {{if .Success}}
-        <div class="alert alert-success">
-            ✅ Успешно: {{.Success}}
-        </div>
-        {{end}}
-
         <div class="grid-layout">
-            <!-- LEFT PANEL: Auth, Controls, Forms, CSRF Simulator -->
-            <div style="display: flex; flex-direction: column; gap: 2rem;">
-                
-                <!-- Authentication Panel -->
-                <div class="panel">
-                    <div class="panel-title">
-                        🔑 Авторизация
-                        {{if .Authenticated}}
-                        <span class="badge badge-safe">В сети</span>
-                        {{else}}
-                        <span class="badge badge-unsafe">Гость</span>
-                        {{end}}
-                    </div>
-
-                    {{if not .Authenticated}}
-                    <form action="/login" method="POST" style="display: flex; flex-direction: column; gap: 0.5rem;">
-                        <div class="form-group">
-                            <label for="username">Имя пользователя</label>
-                            <input class="form-control" type="text" id="username" name="username" placeholder="student" required>
-                        </div>
-                        <div class="form-group">
-                            <label for="password">Пароль</label>
-                            <input class="form-control" type="password" id="password" name="password" placeholder="student" required>
-                        </div>
-                        <button type="submit" class="btn">Войти</button>
-                    </form>
-                    <p style="font-size: 0.75rem; color: var(--text-muted); text-align: center;">
-                        Используйте аккаунт: <strong>student / student</strong>
-                    </p>
-                    {{else}}
-                    <div class="session-info">
-                        <div class="session-info-row">
-                            <span>Пользователь:</span>
-                            <span>{{.Username}}</span>
-                        </div>
-                        <div class="session-info-row" title="session_token cookie flags: HttpOnly, Secure, SameSite=Strict">
-                            <span>Cookie параметры:</span>
-                            <span>HttpOnly, Secure, SameSite=Strict</span>
-                        </div>
-                        <div class="session-info-row">
-                            <span>CSRF Токен (сессия):</span>
-                            <span style="font-size: 0.7rem;">{{.CSRFToken}}</span>
-                        </div>
-                    </div>
-                    <form action="/logout" method="POST">
-                        <button type="submit" class="btn btn-secondary" style="width: 100%;">Выйти из аккаунта</button>
-                    </form>
-                    {{end}}
+            <!-- LEFT PANEL: REST API -->
+            <div class="panel">
+                <div class="panel-title">
+                    <span>🟢 REST API Playground</span>
+                    <span class="badge-api rest">REST</span>
                 </div>
 
-                <!-- Comment Submission Form -->
-                <div class="panel">
-                    <div class="panel-title">
-                        ✍️ Оставить отзыв
+                <!-- REST Actions -->
+                <div style="display: flex; flex-direction: column; gap: 1rem;">
+                    <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+                        <button onclick="triggerREST('GET_LIST')" class="btn btn-rest" style="flex: 1;">GET /api/tasks</button>
+                        <button onclick="triggerREST('GET_SINGLE')" class="btn btn-secondary">GET /api/tasks?id=1</button>
                     </div>
 
-                    {{if not .Authenticated}}
-                    <p style="color: var(--text-muted); font-size: 0.9rem; text-align: center; padding: 1rem 0;">
-                        Авторизуйтесь, чтобы добавлять комментарии.
-                    </p>
-                    {{else}}
-                    <form id="commentForm" method="POST" style="display: flex; flex-direction: column; gap: 1rem;">
-                        <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
-                        
-                        <div class="form-group">
-                            <label for="comment-text">Текст комментария (поддерживает HTML / скрипты для XSS тестов)</label>
-                            <textarea class="form-control" id="comment-text" name="content" rows="4" placeholder="Введите ваш отзыв..." required></textarea>
+                    <div style="border-top: 1px solid var(--border-color); padding-top: 1rem;">
+                        <h4 style="font-size: 0.9rem; margin-bottom: 0.5rem; color: var(--text-muted);">Создать задачу (POST /api/tasks)</h4>
+                        <div class="form-row">
+                            <input class="form-control" type="text" id="rest-title" placeholder="Название" value="Тестовая REST задача">
+                            <input class="form-control" type="text" id="rest-desc" placeholder="Описание" value="Добавлено по HTTP протоколу">
                         </div>
-
-                        <div class="btn-group">
-                            <button type="submit" onclick="submitForm('/comments/safe')" class="btn" style="flex: 1;">
-                                Safe Post (с CSRF)
-                            </button>
-                            <button type="submit" onclick="submitForm('/comments/unsafe')" class="btn btn-unsafe" style="flex: 1;" title="Отправить на эндпоинт, который игнорирует проверку CSRF токена">
-                                Unsafe Post (без CSRF)
-                            </button>
-                        </div>
-                    </form>
-                    {{end}}
-                </div>
-
-                <!-- Cache Inspector Panel -->
-                <div class="panel">
-                    <div class="panel-title">
-                        🔍 Инспектор кэша (Redis cache-aside)
+                        <button onclick="triggerREST('CREATE')" class="btn btn-rest" style="width: 100%; margin-top: 0.5rem;">Отправить POST запрос</button>
                     </div>
-                    <p style="font-size: 0.8rem; color: var(--text-muted);">
-                        Позволяет проверить наличие и статус записи в кэше Redis по ID комментария.
-                    </p>
-                    <div class="form-group">
-                        <label for="inspector-id">ID Комментария</label>
-                        <div style="display: flex; gap: 0.5rem;">
-                            <input class="form-control" type="number" id="inspector-id" placeholder="Например: 1" style="flex: 1;">
-                            <button onclick="inspectCache()" class="btn">Запросить</button>
+
+                    <div style="border-top: 1px solid var(--border-color); padding-top: 1rem;">
+                        <h4 style="font-size: 0.9rem; margin-bottom: 0.5rem; color: var(--text-muted);">Обновить статус (PUT /api/tasks)</h4>
+                        <div class="form-row">
+                            <input class="form-control" type="number" id="rest-update-id" placeholder="ID задачи" value="2">
+                            <select class="form-control" id="rest-update-status">
+                                <option value="pending">Ожидает</option>
+                                <option value="in_progress">В процессе</option>
+                                <option value="completed">Выполнена</option>
+                            </select>
                         </div>
-                    </div>
-                    
-                    <div id="inspector-result" style="display: none; padding: 1rem; border-radius: 0.5rem; background: rgba(0, 0, 0, 0.2); border: 1px solid var(--border-color); flex-direction: column; gap: 0.5rem;">
-                        <div style="display: flex; justify-content: space-between; align-items: center;">
-                            <span style="font-size: 0.85rem; font-weight: 500;">Статус кэша (X-Cache):</span>
-                            <span id="cache-badge" class="badge">UNKNOWN</span>
-                        </div>
-                        <div style="font-size: 0.8rem; color: var(--text-muted);">
-                            Ключ кэша: <code id="cache-key" style="color: #a78bfa; font-family: monospace;">comment:?</code>
-                        </div>
-                        <div style="border-top: 1px solid var(--border-color); padding-top: 0.5rem; margin-top: 0.25rem;">
-                            <div style="font-size: 0.8rem; font-weight: 500; margin-bottom: 0.25rem;">Данные комментария:</div>
-                            <div id="cache-data" style="font-size: 0.8rem; font-family: monospace; white-space: pre-wrap; background: rgba(0,0,0,0.3); padding: 0.5rem; border-radius: 0.25rem; word-break: break-all;"></div>
-                        </div>
+                        <button onclick="triggerREST('UPDATE')" class="btn btn-rest" style="width: 100%; margin-top: 0.5rem;">Отправить PUT запрос</button>
                     </div>
                 </div>
 
-                <!-- Attacker Playground (CSRF Simulator) -->
-                <div class="panel attacker-card">
-                    <div class="panel-title attacker-title">
-                        💥 Симулятор CSRF-атаки (Attacker Sandbox)
+                <!-- REST Output Console -->
+                <div class="console-container">
+                    <div class="console-header">
+                        <span>Запрос: <code id="rest-req-info" style="color: var(--rest-color);">-</code></span>
+                        <span>Размер: <span id="rest-size-badge" class="stats-badge">0 B</span></span>
                     </div>
-                    <p style="font-size: 0.8rem; color: var(--text-muted);">
-                        Эмулирует вредоносный сайт, совершающий скрытые запросы от вашего имени без CSRF-токена. 
-                        <strong>Должна быть активна сессия student!</strong>
-                    </p>
-
-                    <div style="display: flex; flex-direction: column; gap: 0.75rem;">
-                        <button onclick="simulateCSRF('/comments/unsafe')" class="btn btn-unsafe" style="width: 100%;">
-                            Атаковать небезопасный эндпоинт (Без CSRF)
-                        </button>
-                        <button onclick="simulateCSRF('/comments/safe')" class="btn btn-secondary" style="width: 100%;">
-                            Атаковать безопасный эндпоинт (С CSRF)
-                        </button>
-                    </div>
-                    
-                    <div id="csrf-result" style="display: none; padding: 0.75rem; border-radius: 0.375rem; font-size: 0.85rem; font-family: monospace; word-break: break-all;"></div>
+                    <div id="rest-console" class="console-output">Инициализировано...</div>
                 </div>
-
             </div>
 
-            <!-- RIGHT PANEL: Comments Comparison (Safe vs Unsafe) -->
-            <div class="panel" style="gap: 1rem;">
-                <div class="panel-title" style="margin-bottom: 0.5rem;">
-                    💬 Лента отзывов (Сравнение безопасности)
+            <!-- RIGHT PANEL: GraphQL API -->
+            <div class="panel">
+                <div class="panel-title">
+                    <span>💖 GraphQL Playground</span>
+                    <span class="badge-api graphql">GraphQL</span>
                 </div>
 
-                <div class="comments-columns">
-                    
-                    <!-- Safe Output Column -->
-                    <div class="comments-column">
-                        <h3 style="font-size: 0.95rem; font-weight: 600; color: var(--safe-color); display: flex; align-items: center; justify-content: space-between;">
-                            🛡️ Безопасный вывод
-                            <span class="badge badge-safe">XSS Защита</span>
-                        </h3>
-                        <p style="font-size: 0.75rem; color: var(--text-muted); margin-bottom: 0.25rem;">
-                            Автоматическое экранирование спецсимволов HTML шаблонизатором Go.
-                        </p>
-
-                        <div style="display: flex; flex-direction: column; gap: 1rem;">
-                            {{range .Comments}}
-                            <div class="comment-card">
-                                <div class="comment-meta">
-                                    <span class="comment-author">{{.Author}} (ID: {{.ID}})</span>
-                                    <span>{{.CreatedAt.Format "15:04:05 02.01.2006"}}</span>
-                                </div>
-                                <div class="comment-body">
-                                    {{.Content}}
-                                </div>
-                                {{if $.Authenticated}}
-                                <div style="display: flex; justify-content: flex-end; margin-top: 0.5rem; border-top: 1px solid rgba(255, 255, 255, 0.05); padding-top: 0.5rem;">
-                                    <form action="/comments/delete" method="POST" style="margin: 0; width: 100%; display: flex; justify-content: space-between; align-items: center;">
-                                        <input type="hidden" name="csrf_token" value="{{$.CSRFToken}}">
-                                        <input type="hidden" name="id" value="{{.ID}}">
-                                        <span style="font-size: 0.75rem; color: var(--text-muted);">ID: {{.ID}}</span>
-                                        <button type="submit" class="btn btn-unsafe" style="padding: 0.25rem 0.5rem; font-size: 0.75rem; border-radius: 0.25rem;">Удалить</button>
-                                    </form>
-                                </div>
-                                {{end}}
-                            </div>
-                            {{else}}
-                            <p style="font-size: 0.85rem; color: var(--text-muted); text-align: center; padding: 2rem 0;">Комментариев пока нет.</p>
-                            {{end}}
-                        </div>
+                <!-- GraphQL Actions -->
+                <div style="display: flex; flex-direction: column; gap: 1rem;">
+                    <div class="form-group">
+                        <label for="graphql-query">Тело запроса (GraphQL Query/Mutation)</label>
+                        <textarea class="form-control" id="graphql-query" rows="8" placeholder="GraphQL Query/Mutation..."></textarea>
                     </div>
 
-                    <!-- Unsafe Output Column -->
-                    <div class="comments-column">
-                        <h3 style="font-size: 0.95rem; font-weight: 600; color: var(--unsafe-color); display: flex; align-items: center; justify-content: space-between;">
-                            ⚠️ Небезопасный вывод
-                            <span class="badge badge-unsafe">Уязвим к XSS</span>
-                        </h3>
-                        <p style="font-size: 0.75rem; color: var(--text-muted); margin-bottom: 0.25rem;">
-                            Рендеринг сырых HTML-строк без экранирования. Скрипты выполнятся!
-                        </p>
-
-                        <div style="display: flex; flex-direction: column; gap: 1rem;">
-                            {{range .Comments}}
-                            <div class="comment-card">
-                                <div class="comment-meta">
-                                    <span class="comment-author">{{.Author}} (ID: {{.ID}})</span>
-                                    <span>{{.CreatedAt.Format "15:04:05 02.01.2006"}}</span>
-                                </div>
-                                <div class="comment-body">
-                                    {{.Content | raw}}
-                                </div>
-                                {{if $.Authenticated}}
-                                <div style="display: flex; justify-content: flex-end; margin-top: 0.5rem; border-top: 1px solid rgba(255, 255, 255, 0.05); padding-top: 0.5rem;">
-                                    <form action="/comments/delete" method="POST" style="margin: 0; width: 100%; display: flex; justify-content: space-between; align-items: center;">
-                                        <input type="hidden" name="csrf_token" value="{{$.CSRFToken}}">
-                                        <input type="hidden" name="id" value="{{.ID}}">
-                                        <span style="font-size: 0.75rem; color: var(--text-muted);">ID: {{.ID}}</span>
-                                        <button type="submit" class="btn btn-unsafe" style="padding: 0.25rem 0.5rem; font-size: 0.75rem; border-radius: 0.25rem;">Удалить</button>
-                                    </form>
-                                </div>
-                                {{end}}
-                            </div>
-                            {{else}}
-                            <p style="font-size: 0.85rem; color: var(--text-muted); text-align: center; padding: 2rem 0;">Комментариев пока нет.</p>
-                            {{end}}
-                        </div>
+                    <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+                        <button onclick="setGraphQLTemplate('QUERY_ALL_FIELDS')" class="btn btn-secondary" style="font-size: 0.8rem; padding: 0.4rem 0.75rem;">Все поля (Query)</button>
+                        <button onclick="setGraphQLTemplate('QUERY_TITLE_ONLY')" class="btn btn-secondary" style="font-size: 0.8rem; padding: 0.4rem 0.75rem;">Только title (Query)</button>
+                        <button onclick="setGraphQLTemplate('MUTATION_CREATE')" class="btn btn-secondary" style="font-size: 0.8rem; padding: 0.4rem 0.75rem;">Создать (Mutation)</button>
+                        <button onclick="setGraphQLTemplate('MUTATION_UPDATE')" class="btn btn-secondary" style="font-size: 0.8rem; padding: 0.4rem 0.75rem;">Статус (Mutation)</button>
                     </div>
 
+                    <button onclick="triggerGraphQL()" class="btn btn-graphql" style="width: 100%;">Выполнить POST /graphql</button>
+                </div>
+
+                <!-- GraphQL Output Console -->
+                <div class="console-container">
+                    <div class="console-header">
+                        <span>Тип операции: <code id="graphql-req-info" style="color: var(--graphql-color);">-</code></span>
+                        <span>Размер: <span id="graphql-size-badge" class="stats-badge">0 B</span></span>
+                    </div>
+                    <div id="graphql-console" class="console-output">Инициализировано...</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- BOTTOM PANEL: Comparative Metrics Dashboard -->
+        <div class="dashboard">
+            <h3 style="font-size: 1.4rem; font-weight: 600; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem;">
+                📊 Дашборд сетевого трафика (Сравнение оверхеда)
+            </h3>
+            
+            <div class="metrics-grid">
+                <!-- REST Last Bytes -->
+                <div class="metric-card">
+                    <div class="metric-title">Последний REST ответ</div>
+                    <div id="rest-metric-val" class="metric-value">0 B</div>
+                    <div class="metric-comparison">
+                        <span>Нагрузка: 100%</span>
+                    </div>
+                    <div class="metric-bar-container">
+                        <div id="rest-metric-bar" class="metric-bar rest" style="width: 0%;"></div>
+                    </div>
+                </div>
+
+                <!-- GraphQL Last Bytes -->
+                <div class="metric-card">
+                    <div class="metric-title">Последний GraphQL ответ</div>
+                    <div id="graphql-metric-val" class="metric-value">0 B</div>
+                    <div class="metric-comparison">
+                        <span>Сжатие: <span id="graphql-savings-percent" style="color: var(--graphql-color); font-weight: 600;">0%</span></span>
+                    </div>
+                    <div class="metric-bar-container">
+                        <div id="graphql-metric-bar" class="metric-bar graphql" style="width: 0%;"></div>
+                    </div>
+                </div>
+
+                <!-- Verdict -->
+                <div class="metric-card" style="justify-content: center;">
+                    <div class="metric-title">Вердикт по избыточности (Over-fetching)</div>
+                    <div id="verdict-val" style="font-size: 1.15rem; font-weight: 600; color: #a78bfa; margin-top: 0.5rem; line-height: 1.4;">
+                        Запустите запросы для проведения анализа
+                    </div>
+                </div>
+            </div>
+
+            <!-- Comparison Table -->
+            <div style="margin-top: 1rem;">
+                <h4 style="font-size: 1.1rem; font-weight: 600; margin-bottom: 0.75rem;">Сравнительный анализ архитектурных различий</h4>
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Критерий сравнения</th>
+                                <th style="color: var(--rest-color);">REST API (Representational State Transfer)</th>
+                                <th style="color: var(--graphql-color);">GraphQL API (Graph Query Language)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><strong>Адресация и Эндпоинты</strong></td>
+                                <td>Множество URL, распределенных по ресурсам (например, <code>/api/tasks</code>, <code>/api/tasks/1</code>).</td>
+                                <td>Один общий эндпоинт (обычно <code>POST /graphql</code>) для всех типов операций.</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Объем трафика (Over-fetching)</strong></td>
+                                <td>Высокий. Сервер отправляет фиксированную структуру данных, включая ненужные клиенту поля (например, описание, даты).</td>
+                                <td>Низкий (минимальный). Клиент указывает в запросе точный список полей, которые ему нужны, экономя байты.</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Количество запросов (Under-fetching)</strong></td>
+                                <td>Часто требуется выполнить несколько запросов (например, получить список задач, а затем детали по каждой).</td>
+                                <td>Минимальное. Позволяет агрегировать вложенные данные в рамках одного запроса.</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Спецификация (Контракт)</strong></td>
+                                <td>Описывается внешними инструментами (Swagger / OpenAPI, RAML). Часто расходится с реальным кодом.</td>
+                                <td>Строгая типизация за счет встроенной схемы (SDL). Самодокументируемый API.</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Обработка ошибок</strong></td>
+                                <td>Использование стандартных статус-кодов HTTP (400 Bad Request, 404 Not Found, 500 Server Error).</td>
+                                <td>Практически всегда возвращает <code>200 OK</code>, ошибки возвращаются в специальном массиве <code>errors</code> внутри JSON.</td>
+                            </tr>
+                        </tbody>
+                    </table>
                 </div>
             </div>
         </div>
     </div>
 
     <script>
-        // Adjust form action dynamically depending on clicked submit button
-        function submitForm(action) {
-            const form = document.getElementById('commentForm');
-            form.action = action;
+        // GraphQL Templates dictionary
+        const graphqlTemplates = {
+            QUERY_ALL_FIELDS: `query GetTasks {
+  tasks {
+    id
+    title
+    description
+    status
+    created_at
+  }
+}`,
+            QUERY_TITLE_ONLY: `query GetTasksTitleOnly {
+  tasks {
+    id
+    title
+    status
+  }
+}`,
+            MUTATION_CREATE: `mutation CreateNewTask {
+  createTask(title: "Новая GraphQL Задача", description: "Создана через мутацию") {
+    id
+    title
+    description
+    status
+  }
+}`,
+            MUTATION_UPDATE: `mutation UpdateTaskStatus {
+  updateTask(id: 3, status: "completed") {
+    id
+    title
+    status
+  }
+}`
+        };
+
+        // Set GraphQL text area
+        function setGraphQLTemplate(key) {
+            document.getElementById('graphql-query').value = graphqlTemplates[key];
         }
 
-        // Simulate a CSRF request (POST from external source)
-        function simulateCSRF(endpoint) {
-            const csrfResultDiv = document.getElementById('csrf-result');
-            csrfResultDiv.style.display = 'block';
-            csrfResultDiv.style.backgroundColor = 'rgba(255, 255, 255, 0.05)';
-            csrfResultDiv.style.color = 'var(--text-color)';
-            csrfResultDiv.innerText = 'Отправка CSRF запроса...';
+        // Initialize with default template
+        setGraphQLTemplate('QUERY_ALL_FIELDS');
 
-            const formData = new FormData();
-            formData.append('content', '🚨 Скрытый спам-комментарий через CSRF-атаку! Время: ' + new Date().toLocaleTimeString());
-            // Намеренно не прикрепляем csrf_token в FormData!
+        // Global metrics states
+        let lastRestBytes = 0;
+        let lastGraphQLBytes = 0;
 
-            // Делаем POST-запрос с credentials: 'include', чтобы передать сессионную cookie
-            fetch(endpoint, {
-                method: 'POST',
-                body: new URLSearchParams(formData),
+        // Perform REST API requests
+        function triggerREST(action) {
+            const consoleDiv = document.getElementById('rest-console');
+            const sizeBadge = document.getElementById('rest-size-badge');
+            const reqInfo = document.getElementById('rest-req-info');
+            
+            consoleDiv.innerText = 'Отправка запроса...';
+            reqInfo.innerText = '-';
+            
+            let url = '/api/tasks';
+            let options = {
                 headers: {
-                    'Content-Type': 'application/x-www-form-urlencoded'
+                    'Content-Type': 'application/json'
                 }
+            };
+
+            if (action === 'GET_LIST') {
+                options.method = 'GET';
+                reqInfo.innerText = 'GET /api/tasks';
+            } else if (action === 'GET_SINGLE') {
+                options.method = 'GET';
+                url += '?id=1';
+                reqInfo.innerText = 'GET /api/tasks?id=1';
+            } else if (action === 'CREATE') {
+                options.method = 'POST';
+                const title = document.getElementById('rest-title').value;
+                const desc = document.getElementById('rest-desc').value;
+                options.body = JSON.stringify({ title: title, description: desc });
+                reqInfo.innerText = 'POST /api/tasks';
+            } else if (action === 'UPDATE') {
+                options.method = 'PUT';
+                const id = parseInt(document.getElementById('rest-update-id').value) || 0;
+                const status = document.getElementById('rest-update-status').value;
+                options.body = JSON.stringify({ id: id, status: status });
+                reqInfo.innerText = 'PUT /api/tasks';
+            }
+
+            fetch(url, options)
+                .then(response => {
+                    return response.text().then(text => {
+                        const bytes = new Blob([text]).size;
+                        lastRestBytes = bytes;
+                        
+                        sizeBadge.innerText = `${bytes} B`;
+                        document.getElementById('rest-metric-val').innerText = `${bytes} B`;
+                        
+                        // Parse JSON for formatted view
+                        try {
+                            const parsed = JSON.parse(text);
+                            consoleDiv.innerText = `HTTP ${response.status}\n\n` + JSON.stringify(parsed, null, 2);
+                        } catch(e) {
+                            consoleDiv.innerText = `HTTP ${response.status}\n\n` + text;
+                        }
+                        
+                        updateDashboard();
+                    });
+                })
+                .catch(err => {
+                    consoleDiv.innerText = 'Ошибка соединения: ' + err.message;
+                });
+        }
+
+        // Perform GraphQL request
+        function triggerGraphQL() {
+            const consoleDiv = document.getElementById('graphql-console');
+            const sizeBadge = document.getElementById('graphql-size-badge');
+            const reqInfo = document.getElementById('graphql-req-info');
+            const queryText = document.getElementById('graphql-query').value;
+            
+            consoleDiv.innerText = 'Отправка GraphQL запроса...';
+            reqInfo.innerText = 'POST /graphql';
+
+            fetch('/graphql', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ query: queryText })
             })
             .then(response => {
-                if (response.ok) {
-                    csrfResultDiv.style.backgroundColor = 'var(--unsafe-bg)';
-                    csrfResultDiv.style.color = 'var(--unsafe-color)';
-                    csrfResultDiv.innerHTML = `⚠️ <strong>Успешно! (Уязвимость):</strong> Статус ${response.status}. Комментарий добавлен без токена! Обновите страницу, чтобы увидеть.`;
-                } else if (response.status === 403) {
-                    csrfResultDiv.style.backgroundColor = 'var(--safe-bg)';
-                    csrfResultDiv.style.color = 'var(--safe-color)';
-                    csrfResultDiv.innerHTML = `🛡️ <strong>Заблокировано! (Защита):</strong> Статус ${response.status} Forbidden. Запрос отклонён сервером!`;
-                } else {
-                    csrfResultDiv.innerText = `Получен статус: ${response.status}`;
-                }
+                return response.text().then(text => {
+                    const bytes = new Blob([text]).size;
+                    lastGraphQLBytes = bytes;
+
+                    sizeBadge.innerText = `${bytes} B`;
+                    document.getElementById('graphql-metric-val').innerText = `${bytes} B`;
+
+                    try {
+                        const parsed = JSON.parse(text);
+                        consoleDiv.innerText = `HTTP ${response.status}\n\n` + JSON.stringify(parsed, null, 2);
+                    } catch(e) {
+                        consoleDiv.innerText = `HTTP ${response.status}\n\n` + text;
+                    }
+
+                    updateDashboard();
+                });
             })
             .catch(err => {
-                csrfResultDiv.style.backgroundColor = 'var(--unsafe-bg)';
-                csrfResultDiv.style.color = 'var(--unsafe-color)';
-                csrfResultDiv.innerText = 'Ошибка отправки: ' + err.message;
+                consoleDiv.innerText = 'Ошибка соединения: ' + err.message;
             });
         }
 
-        // Cache Inspector logic
-        function inspectCache() {
-            const idInput = document.getElementById('inspector-id');
-            const resultDiv = document.getElementById('inspector-result');
-            const badgeSpan = document.getElementById('cache-badge');
-            const keyCode = document.getElementById('cache-key');
-            const dataDiv = document.getElementById('cache-data');
+        // Update Comparison Dashboard values and bars
+        function updateDashboard() {
+            const restBar = document.getElementById('rest-metric-bar');
+            const gqlBar = document.getElementById('graphql-metric-bar');
+            const savingsSpan = document.getElementById('graphql-savings-percent');
+            const verdict = document.getElementById('verdict-val');
 
-            const id = idInput.value.trim();
-            if (!id) {
-                alert('Пожалуйста, введите корректный ID комментария.');
-                return;
+            if (lastRestBytes === 0 && lastGraphQLBytes === 0) return;
+
+            const max = Math.max(lastRestBytes, lastGraphQLBytes, 1);
+            
+            const restPercent = (lastRestBytes / max) * 100;
+            const gqlPercent = (lastGraphQLBytes / max) * 100;
+
+            restBar.style.width = `${restPercent}%`;
+            gqlBar.style.width = `${gqlPercent}%`;
+
+            if (lastRestBytes > 0 && lastGraphQLBytes > 0) {
+                const diff = lastRestBytes - lastGraphQLBytes;
+                if (diff > 0) {
+                    const savings = Math.round((diff / lastRestBytes) * 100);
+                    savingsSpan.innerText = `${savings}% экономия`;
+                    verdict.innerHTML = `🛡️ <strong>GraphQL выиграл!</strong><br>Запрос GraphQL компактнее на <strong>${diff} байт (${savings}%)</strong>, предотвращая избыточность (Over-fetching).`;
+                } else if (diff < 0) {
+                    const extra = Math.round((Math.abs(diff) / lastRestBytes) * 100);
+                    savingsSpan.innerText = `-${extra}% оверхед`;
+                    verdict.innerHTML = `⚠️ <strong>REST компактнее!</strong><br>В данном сценарии REST выиграл на <strong>${Math.abs(diff)} байт</strong>, так как GraphQL имеет оверхед структуры конверта запроса.`;
+                } else {
+                    savingsSpan.innerText = `0%`;
+                    verdict.innerHTML = `⚖️ <strong>Равновесие!</strong><br>Размер ответов REST и GraphQL совпадает.`;
+                }
+            } else {
+                verdict.innerText = 'Запустите оба типа запросов для сравнения трафика.';
             }
-
-            resultDiv.style.display = 'flex';
-            badgeSpan.className = 'badge';
-            badgeSpan.innerText = 'Запрос...';
-            keyCode.innerText = `comment:${id}`;
-            dataDiv.innerText = '';
-
-            fetch(`/comments/get?id=${id}`)
-                .then(response => {
-                    const cacheHeader = response.headers.get('X-Cache') || 'UNKNOWN';
-                    badgeSpan.innerText = cacheHeader;
-                    
-                    if (cacheHeader === 'HIT') {
-                        badgeSpan.className = 'badge badge-hit';
-                    } else if (cacheHeader === 'MISS') {
-                        badgeSpan.className = 'badge badge-miss';
-                    } else if (cacheHeader === 'FALLBACK') {
-                        badgeSpan.className = 'badge badge-fallback';
-                    } else {
-                        badgeSpan.className = 'badge';
-                    }
-
-                    if (!response.ok) {
-                        if (response.status === 404) {
-                            throw new Error('Комментарий с таким ID не найден (404)');
-                        }
-                        throw new Error(`Ошибка сервера (код ${response.status})`);
-                    }
-                    return response.json();
-                })
-                .then(data => {
-                    dataDiv.innerText = JSON.stringify(data, null, 2);
-                })
-                .catch(err => {
-                    dataDiv.innerText = `Ошибка: ${err.message}`;
-                });
         }
     </script>
 </body>
