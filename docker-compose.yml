@@ -1,42 +1,19 @@
 services:
-  rabbitmq:
-    image: rabbitmq:3-management
-    container_name: pz13-rabbitmq
-    ports:
-      - "5672:5672"
-      - "15672:15672"
-    restart: unless-stopped
-
   web:
     build:
       context: .
       dockerfile: Dockerfile
-    container_name: pz13-web-app
+    container_name: pz15-web-app
     ports:
       - "8443:8443"
     volumes:
-      - pz13-data:/app
+      - pz15-data:/app
     environment:
       - ENV=production
-      - RABBITMQ_URL=amqp://guest:guest@rabbitmq:5672/
-    depends_on:
-      - rabbitmq
-    restart: unless-stopped
-
-  worker:
-    build:
-      context: .
-      dockerfile: Dockerfile
-    container_name: pz13-worker
-    command: ["./worker"]
-    volumes:
-      - pz13-data:/app
-    environment:
-      - ENV=production
-      - RABBITMQ_URL=amqp://guest:guest@rabbitmq:5672/
-    depends_on:
-      - rabbitmq
+      - PORT=8443
+      - DB_PATH=/app/guestbook.db
+      - INSTANCE_ID=docker-instance
     restart: unless-stopped
 
 volumes:
-  pz13-data:
+  pz15-data:

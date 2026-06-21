@@ -9,9 +9,8 @@ RUN go mod download
 
 COPY . .
 
-# Compile both the server and worker statically-linked Go binaries
+# Build the statically-linked Go binary
 RUN CGO_ENABLED=0 GOOS=linux go build -ldflags="-s -w" -o server ./cmd/server
-RUN CGO_ENABLED=0 GOOS=linux go build -ldflags="-s -w" -o worker ./cmd/worker
 
 # Stage 2: Runtime stage
 FROM alpine:3.20
@@ -20,13 +19,14 @@ RUN apk add --no-cache ca-certificates tzdata
 
 WORKDIR /app
 
-# Copy the compiled binaries
+# Copy the compiled binary from the builder stage
 COPY --from=builder /build/server .
-COPY --from=builder /build/worker .
 
 # Copy HTML templates
 COPY templates/ templates/
 
+# Expose the HTTPS port
 EXPOSE 8443
 
+# Command to run the executable
 CMD ["./server"]

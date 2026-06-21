@@ -79,18 +79,18 @@ func (r *Repo) initSchema() error {
 			Status      string
 		}{
 			{
-				Title:       "Изучить модель producer-consumer",
-				Description: "Изучить различие между событиями и задачами в асинхронной архитектуре.",
+				Title:       "Скомпилировать Go-приложение для Linux",
+				Description: "Использовать кросс-компиляцию: GOOS=linux GOARCH=amd64 go build.",
+				Status:      "completed",
+			},
+			{
+				Title:       "Настроить unit-файл systemd",
+				Description: "Создать tasks.service, определить пути запуска, переменные окружения и авторестарт.",
 				Status:      "in_progress",
 			},
 			{
-				Title:       "Настроить очередь DLQ",
-				Description: "Определить поведение RabbitMQ при превышении лимита повторных попыток.",
-				Status:      "pending",
-			},
-			{
-				Title:       "Проверить идемпотентность",
-				Description: "Реализовать проверку статуса в базе данных перед началом обработки задачи.",
+				Title:       "Выполнить деплой на VPS",
+				Description: "Скопировать исполняемый файл и конфигурационные файлы на удаленный Linux-сервер по SSH.",
 				Status:      "pending",
 			},
 		}

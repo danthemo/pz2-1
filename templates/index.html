@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Панель управления задачами (RabbitMQ Task Queue)</title>
+    <title>Панель управления задачами (systemd Service)</title>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <style>
         :root {
@@ -232,12 +232,6 @@
             border: 1px solid rgba(59, 130, 246, 0.3);
         }
 
-        .status-failed {
-            background: rgba(239, 68, 68, 0.15);
-            color: #ef4444;
-            border: 1px solid rgba(239, 68, 68, 0.3);
-        }
-
         .empty-state {
             text-align: center;
             padding: 3rem 1rem;
@@ -247,41 +241,42 @@
 </head>
 <body>
     <header>
-        <h1>Очередь задач (Producer-Consumer)</h1>
-        <p class="subtitle">Практическое занятие №14: Обработка задач, повторные попытки (Retries), DLQ и Идемпотентность</p>
+        <h1>Деплой на VPS и настройка systemd</h1>
+        <p class="subtitle">Практическое занятие №15: Управление жизненным циклом серверных Go-приложений на Linux</p>
     </header>
 
     <main>
-        <!-- Левая колонка: Форма создания и инструкции -->
+        <!-- Левая колонка: Форма создания и команды -->
         <section style="display: flex; flex-direction: column; gap: 2rem;">
             <div class="card">
-                <h2>Добавить задачу</h2>
+                <h2>Создать задачу</h2>
                 <form id="taskForm">
                     <div class="form-group">
                         <label for="title">Название задачи *</label>
-                        <input type="text" id="title" required placeholder="Например: Сгенерировать отчет">
+                        <input type="text" id="title" required placeholder="Например: Проверить логи">
                     </div>
                     <div class="form-group">
                         <label for="description">Описание задачи</label>
                         <textarea id="description" rows="3" placeholder="Дополнительные детали..."></textarea>
                     </div>
-                    <button type="submit">Добавить в очередь</button>
+                    <button type="submit">Добавить задачу</button>
                 </form>
             </div>
 
             <div class="card" style="font-size: 0.875rem; line-height: 1.6; color: var(--text-muted);">
-                <h3 style="color: #fff; margin-bottom: 0.75rem; font-size: 1rem;">Как протестировать функционал:</h3>
-                <ol style="padding-left: 1.2rem; margin-bottom: 1rem; display: flex; flex-direction: column; gap: 0.5rem;">
-                    <li><strong>Успешная обработка:</strong> Создайте обычную задачу. Она отправится в очередь, будет обработана воркером и через 2 секунды сменит статус на <span class="status-badge status-completed" style="font-size: 0.65rem; padding: 0.1rem 0.4rem;">completed</span>.</li>
-                    <li><strong>Повторные попытки и DLQ:</strong> Создайте задачу со словом <strong>"fail"</strong> или <strong>"ошибка"</strong> в названии. Воркер смоделирует ошибку, сделает 3 попытки повтора и затем отправит её в DLQ. Статус изменится на <span class="status-badge status-failed" style="font-size: 0.65rem; padding: 0.1rem 0.4rem;">failed</span>.</li>
-                    <li><strong>Идемпотентность:</strong> Если воркер получит дубликат уже завершенной задачи (`completed`), он проверит это в БД, мгновенно подтвердит получение (`ack`) и пропустит обработку во избежание дублирования.</li>
-                </ol>
+                <h3 style="color: #fff; margin-bottom: 0.75rem; font-size: 1rem;">Команды управления сервисом на VPS:</h3>
+                <ul style="padding-left: 1.2rem; margin-bottom: 1rem; display: flex; flex-direction: column; gap: 0.5rem; list-style-type: none;">
+                    <li><strong>Перезапуск службы:</strong> <br><code style="color: #a5b4fc; background: rgba(255,255,255,0.05); padding: 0.1rem 0.3rem; border-radius: 4px; display: inline-block; margin-top: 0.2rem; font-size: 0.8rem;">sudo systemctl restart tasks</code></li>
+                    <li><strong>Проверка статуса:</strong> <br><code style="color: #a5b4fc; background: rgba(255,255,255,0.05); padding: 0.1rem 0.3rem; border-radius: 4px; display: inline-block; margin-top: 0.2rem; font-size: 0.8rem;">sudo systemctl status tasks</code></li>
+                    <li><strong>Чтение логов службы:</strong> <br><code style="color: #a5b4fc; background: rgba(255,255,255,0.05); padding: 0.1rem 0.3rem; border-radius: 4px; display: inline-block; margin-top: 0.2rem; font-size: 0.8rem;">journalctl -u tasks -n 50 -f</code></li>
+                    <li><strong>Конфигурационный env-файл:</strong> <br><code style="color: #a5b4fc; background: rgba(255,255,255,0.05); padding: 0.1rem 0.3rem; border-radius: 4px; display: inline-block; margin-top: 0.2rem; font-size: 0.8rem;">/var/www/tasks/tasks.env</code></li>
+                </ul>
             </div>
         </section>
 
         <!-- Правая колонка: Список задач -->
         <section class="card">
-            <h2>Текущие задачи</h2>
+            <h2>Список задач</h2>
             <div id="tasksContainer" class="tasks-container">
                 <div class="empty-state">Загрузка задач...</div>
             </div>
