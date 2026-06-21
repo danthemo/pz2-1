@@ -3,11 +3,11 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    container_name: pz15-web-app
+    container_name: pz16-web-app
     ports:
       - "8443:8443"
     volumes:
-      - pz15-data:/app
+      - pz16-data:/app
     environment:
       - ENV=production
       - PORT=8443
@@ -16,4 +16,4 @@ services:
     restart: unless-stopped
 
 volumes:
-  pz15-data:
+  pz16-data:

@@ -241,8 +241,8 @@
 </head>
 <body>
     <header>
-        <h1>Деплой на VPS и настройка systemd</h1>
-        <p class="subtitle">Практическое занятие №15: Управление жизненным циклом серверных Go-приложений на Linux</p>
+        <h1>Публикация в Kubernetes (минимальный манифест)</h1>
+        <p class="subtitle">Практическое занятие №16: Базовое развертывание и диагностика backend-приложений в K8s</p>
     </header>
 
     <main>
@@ -253,7 +253,7 @@
                 <form id="taskForm">
                     <div class="form-group">
                         <label for="title">Название задачи *</label>
-                        <input type="text" id="title" required placeholder="Например: Проверить логи">
+                        <input type="text" id="title" required placeholder="Например: Отредактировать манифест">
                     </div>
                     <div class="form-group">
                         <label for="description">Описание задачи</label>
@@ -264,12 +264,12 @@
             </div>
 
             <div class="card" style="font-size: 0.875rem; line-height: 1.6; color: var(--text-muted);">
-                <h3 style="color: #fff; margin-bottom: 0.75rem; font-size: 1rem;">Команды управления сервисом на VPS:</h3>
+                <h3 style="color: #fff; margin-bottom: 0.75rem; font-size: 1rem;">Команды управления в Kubernetes:</h3>
                 <ul style="padding-left: 1.2rem; margin-bottom: 1rem; display: flex; flex-direction: column; gap: 0.5rem; list-style-type: none;">
-                    <li><strong>Перезапуск службы:</strong> <br><code style="color: #a5b4fc; background: rgba(255,255,255,0.05); padding: 0.1rem 0.3rem; border-radius: 4px; display: inline-block; margin-top: 0.2rem; font-size: 0.8rem;">sudo systemctl restart tasks</code></li>
-                    <li><strong>Проверка статуса:</strong> <br><code style="color: #a5b4fc; background: rgba(255,255,255,0.05); padding: 0.1rem 0.3rem; border-radius: 4px; display: inline-block; margin-top: 0.2rem; font-size: 0.8rem;">sudo systemctl status tasks</code></li>
-                    <li><strong>Чтение логов службы:</strong> <br><code style="color: #a5b4fc; background: rgba(255,255,255,0.05); padding: 0.1rem 0.3rem; border-radius: 4px; display: inline-block; margin-top: 0.2rem; font-size: 0.8rem;">journalctl -u tasks -n 50 -f</code></li>
-                    <li><strong>Конфигурационный env-файл:</strong> <br><code style="color: #a5b4fc; background: rgba(255,255,255,0.05); padding: 0.1rem 0.3rem; border-radius: 4px; display: inline-block; margin-top: 0.2rem; font-size: 0.8rem;">/var/www/tasks/tasks.env</code></li>
+                    <li><strong>Применение манифестов:</strong> <br><code style="color: #a5b4fc; background: rgba(255,255,255,0.05); padding: 0.1rem 0.3rem; border-radius: 4px; display: inline-block; margin-top: 0.2rem; font-size: 0.8rem;">kubectl apply -f k8s/</code></li>
+                    <li><strong>Проверка состояния подов:</strong> <br><code style="color: #a5b4fc; background: rgba(255,255,255,0.05); padding: 0.1rem 0.3rem; border-radius: 4px; display: inline-block; margin-top: 0.2rem; font-size: 0.8rem;">kubectl get pods -l app=tasks</code></li>
+                    <li><strong>Проброс портов на хост:</strong> <br><code style="color: #a5b4fc; background: rgba(255,255,255,0.05); padding: 0.1rem 0.3rem; border-radius: 4px; display: inline-block; margin-top: 0.2rem; font-size: 0.8rem;">kubectl port-forward svc/tasks-service 8443:8443</code></li>
+                    <li><strong>Чтение логов подов:</strong> <br><code style="color: #a5b4fc; background: rgba(255,255,255,0.05); padding: 0.1rem 0.3rem; border-radius: 4px; display: inline-block; margin-top: 0.2rem; font-size: 0.8rem;">kubectl logs -l app=tasks --tail=50 -f</code></li>
                 </ul>
             </div>
         </section>

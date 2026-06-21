@@ -122,6 +122,25 @@ func main() {
 		json.NewEncoder(w).Encode(map[string]string{"status": "UP", "instance": instanceID})
 	})
 
+	// Kubernetes Liveness Probe Handler
+	mux.HandleFunc("/live", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(map[string]string{"status": "UP", "instance": instanceID})
+	})
+
+	// Kubernetes Readiness Probe Handler
+	mux.HandleFunc("/ready", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		tasks, err := repo.GetTasks()
+		if err != nil {
+			w.WriteHeader(http.StatusServiceUnavailable)
+			json.NewEncoder(w).Encode(map[string]string{"status": "DOWN", "error": err.Error()})
+			return
+		}
+		_ = tasks
+		json.NewEncoder(w).Encode(map[string]string{"status": "UP", "instance": instanceID})
+	})
+
 	// Wrap with logging middleware
 	rootHandler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		start := time.Now()

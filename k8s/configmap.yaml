@@ -1,0 +1,11 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: tasks-config
+  labels:
+    app: tasks
+data:
+  PORT: "8443"
+  DB_PATH: "/app/guestbook.db"
+  INSTANCE_ID: "k8s-tasks-pod"
+  ENV: "production"
